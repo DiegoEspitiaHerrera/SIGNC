@@ -1,11 +1,10 @@
 /**
  * Lógica de negocio del Módulo 2: Auditorías 5S e ISO 9001 + cálculo de KPIs.
+ * Incluye validación de pertenencia por empresa/rol y bloqueo atómico (sin TOCTOU).
  */
 
 /**
  * Genera el siguiente consecutivo anual de auditoría (AUD-2026-001).
- * @param {string} empresaId
- * @return {string}
  */
 function nextAuditConsecutivo_(empresaId) {
   var year = new Date().getFullYear();
@@ -25,9 +24,7 @@ function nextAuditConsecutivo_(empresaId) {
 }
 
 /**
- * Retorna plantillas activas, auditorías de la empresa y promedio 5S.
- * @param {Object} user
- * @return {Object}
+ * Retorna plantillas activas y auditorías de la empresa.
  */
 function audGetDashboardData(user) {
   var plantillas = repoGetByEmpresa(SHEETS.AUD_PLANTILLAS, user.empresa_id)
@@ -41,15 +38,25 @@ function audGetDashboardData(user) {
 
 /**
  * Crea una nueva auditoría 5S en estado EN_CURSO.
- * @param {Object} user
- * @param {Object} payload { plantilla_id, area_id, proceso_id, responsable_area_id }
- * @return {Object}
  */
 function audCreate(user, payload) {
+  if ([ROLES.GERENCIA, ROLES.COORDINADOR, ROLES.LIDER, ROLES.ADMIN_EMPRESA].indexOf(user.rol) === -1) {
+    throw new Error('No tienes permisos para iniciar auditorías.');
+  }
   if (!payload || !payload.plantilla_id || !payload.area_id) {
     throw new Error('Selecciona la plantilla y el área a auditar.');
   }
+
   return withScriptLock(function() {
+    var plantillas = repoGetByEmpresa(SHEETS.AUD_PLANTILLAS, user.empresa_id);
+    var plt = plantillas.filter(function(p) { return p.id === payload.plantilla_id; })[0];
+    if (!plt) throw new Error('Plantilla de auditoría inválida para tu empresa.');
+
+    assertAreaInEmpresa_(user.empresa_id, payload.area_id, 'Área a auditar');
+    if (payload.responsable_area_id) {
+      assertUserInEmpresa_(user.empresa_id, payload.responsable_area_id, 'Responsable de área');
+    }
+
     var now = new Date().toISOString();
     var record = {
       id: generateId('AUD'),
@@ -83,9 +90,6 @@ function audCreate(user, payload) {
 
 /**
  * Obtiene el detalle de una auditoría con criterios de su plantilla y respuestas.
- * @param {Object} user
- * @param {string} auditoriaId
- * @return {Object}
  */
 function audGetDetail(user, auditoriaId) {
   var all = repoGetByEmpresa(SHEETS.AUD_AUDITORIAS, user.empresa_id);
@@ -103,73 +107,80 @@ function audGetDetail(user, auditoriaId) {
 }
 
 /**
- * Finaliza una auditoría, calcula puntaje y crea NC automáticas para ítems marcados.
- * @param {Object} user
- * @param {Object} payload { auditoria_id, respuestas: [...] }
- * @return {Object}
+ * Finaliza una auditoría dentro de un único ScriptLock (evita TOCTOU),
+ * calcula puntaje y crea NC automáticas para ítems marcados.
  */
 function audFinalize(user, payload) {
   if (!payload || !payload.auditoria_id || !Array.isArray(payload.respuestas)) {
     throw new Error('Datos de auditoría incompletos.');
   }
 
-  var detail = audGetDetail(user, payload.auditoria_id);
-  var aud = detail.auditoria;
-  if (aud.estado === 'FINALIZADA') {
-    throw new Error('Esta auditoría ya fue finalizada.');
-  }
-
-  var criteriosMap = {};
-  detail.criterios.forEach(function(c) { criteriosMap[c.id] = c; });
-
-  var obtenido = 0;
-  var maximo = 0;
-  var generatedSncs = [];
-
-  payload.respuestas.forEach(function(r) {
-    var crit = criteriosMap[r.criterio_id];
-    if (!crit) return;
-    var ptsMax = Number(crit.puntaje_max) || 0;
-    var pts = 0;
-    if (r.cumple === 'SI') {
-      pts = ptsMax;
-      obtenido += pts;
-      maximo += ptsMax;
-    } else if (r.cumple === 'NO') {
-      maximo += ptsMax;
+  return withScriptLock(function() {
+    var detail = audGetDetail(user, payload.auditoria_id);
+    var aud = detail.auditoria;
+    if (aud.estado === 'FINALIZADA') {
+      throw new Error('Esta auditoría ya fue finalizada.');
     }
 
-    var sncId = '';
-    if (r.cumple === 'NO' && r.generar_snc) {
-      var snc = sncCreate(user, {
-        tipo_hallazgo: 'SNC_REAL',
-        origen_modulo: 'AUDITORIA',
-        origen_referencia_id: aud.id,
-        area_identifica_id: aud.area_id,
-        proceso_identifica_id: aud.proceso_id,
-        area_asignada_id: aud.area_id,
-        responsable_actual_id: aud.responsable_area_id || '',
-        resumen_solicitud: '[5S ' + crit.categoria + '] ' + (r.observacion || crit.pregunta),
-        origen_snc: 'Auditoría',
-        fuente_deteccion: 'Ejecución del proceso'
+    var isAuthorized = user.id === aud.auditor_id ||
+      user.rol === ROLES.GERENCIA ||
+      (user.rol === ROLES.COORDINADOR && user.area_id === aud.area_id);
+    if (!isAuthorized) {
+      throw new Error('Solo el auditor asignado, Coordinador del área o Gerencia pueden finalizar esta auditoría.');
+    }
+
+    var criteriosMap = {};
+    detail.criterios.forEach(function(c) { criteriosMap[c.id] = c; });
+
+    var obtenido = 0;
+    var maximo = 0;
+    var generatedSncs = [];
+
+    payload.respuestas.forEach(function(r) {
+      var crit = criteriosMap[r.criterio_id];
+      if (!crit) return;
+      var cumple = ['SI', 'NO', 'NA'].indexOf(r.cumple) !== -1 ? r.cumple : 'NA';
+      var ptsMax = Number(crit.puntaje_max) || 0;
+      var pts = 0;
+      if (cumple === 'SI') {
+        pts = ptsMax;
+        obtenido += pts;
+        maximo += ptsMax;
+      } else if (cumple === 'NO') {
+        maximo += ptsMax;
+      }
+
+      var obs = clipText_(r.observacion || '', 1000);
+      var sncId = '';
+      if (cumple === 'NO' && r.generar_snc) {
+        var snc = sncCreateLocked_(user, {
+          tipo_hallazgo: 'SNC_REAL',
+          origen_modulo: 'AUDITORIA',
+          origen_referencia_id: aud.id,
+          area_identifica_id: aud.area_id,
+          proceso_identifica_id: aud.proceso_id,
+          area_asignada_id: aud.area_id,
+          responsable_actual_id: aud.responsable_area_id || '',
+          resumen_solicitud: '[5S ' + crit.categoria + '] ' + (obs || crit.pregunta),
+          origen_snc: 'Auditoría',
+          fuente_deteccion: 'Ejecución del proceso'
+        });
+        sncId = snc.id;
+        generatedSncs.push(snc.consecutivo);
+      }
+
+      repoInsert(SHEETS.AUD_RESPUESTAS, {
+        id: generateId('RES'),
+        auditoria_id: aud.id,
+        criterio_id: crit.id,
+        cumple: cumple,
+        puntaje: pts,
+        observacion: obs,
+        hallazgo_snc_id: sncId
       });
-      sncId = snc.id;
-      generatedSncs.push(snc.consecutivo);
-    }
-
-    repoInsert(SHEETS.AUD_RESPUESTAS, {
-      id: generateId('RES'),
-      auditoria_id: aud.id,
-      criterio_id: crit.id,
-      cumple: r.cumple,
-      puntaje: pts,
-      observacion: r.observacion || '',
-      hallazgo_snc_id: sncId
     });
-  });
 
-  var porcentaje = maximo > 0 ? Math.round((obtenido / maximo) * 100) : 0;
-  var updated = withScriptLock(function() {
+    var porcentaje = maximo > 0 ? Math.round((obtenido / maximo) * 100) : 0;
     var upd = repoUpdateById(SHEETS.AUD_AUDITORIAS, aud.id, {
       fecha_ejecucion: new Date().toISOString().substring(0, 10),
       puntaje_obtenido: obtenido,
@@ -188,16 +199,13 @@ function audFinalize(user, payload) {
       usuario_id: user.id,
       motivo: 'Puntaje 5S: ' + porcentaje + '%'
     });
-    return upd;
-  });
 
-  return { auditoria: updated, generatedSncs: generatedSncs };
+    return { auditoria: upd, generatedSncs: generatedSncs };
+  });
 }
 
 /**
  * Calcula KPIs consolidados de Calidad (M1 SNC + M2 Auditorías 5S) para la empresa.
- * @param {Object} user
- * @return {Object}
  */
 function kpiGetSummary(user) {
   var hallazgos = repoGetByEmpresa(SHEETS.SNC_HALLAZGOS, user.empresa_id);

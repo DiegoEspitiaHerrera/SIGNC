@@ -1,60 +1,14 @@
 <script>
-  const TOKEN_KEY = 'signc_session_token';
-
-  const AppState = {
-    token: sessionStorage.getItem(TOKEN_KEY) || null,
-    user: null,
-    empresa: null,
-    areas: [],
-    procesos: [],
-    catalogos: [],
-    usuarios: [],
-    currentView: 'dashboard'
+  const VIEW_TITLES = {
+    dashboard: 'Panel Principal — SIGNC',
+    snc: 'No Conformidades — SIGNC',
+    auditorias: 'Auditorías 5S — SIGNC',
+    futuros: 'Mapa de Módulos — SIGNC',
+    'admin-console': 'Consola Global — SIGNC',
+    'admin-empresas': 'Empresas y Estructura — SIGNC',
+    'admin-catalogos': 'Catálogos Globales — SIGNC',
+    'admin-salud': 'Salud BD y Logs — SIGNC'
   };
-
-  const ApiClient = {
-    call(fnName, ...args) {
-      return new Promise((resolve, reject) => {
-        if (typeof google === 'undefined' || !google.script || !google.script.run) {
-          reject(new Error('Entorno Google Apps Script no disponible.'));
-          return;
-        }
-        google.script.run
-          .withSuccessHandler((res) => {
-            if (res && res.ok) {
-              resolve(res.data);
-            } else {
-              const msg = (res && res.error) ? res.error : 'Error inesperado en el servidor.';
-              if (msg.toLowerCase().includes('sesión') && msg.toLowerCase().includes('expirado')) {
-                handleForceLogout();
-              }
-              reject(new Error(msg));
-            }
-          })
-          .withFailureHandler((err) => {
-            reject(new Error(err && err.message ? err.message : 'Error de comunicación con el servidor.'));
-          })[fnName](...args);
-      });
-    }
-  };
-
-  function showToast(message, type = 'info') {
-    const el = document.getElementById('toastBox');
-    const colors = {
-      info: 'bg-slate-900 text-white border border-slate-700',
-      success: 'bg-emerald-600 text-white',
-      error: 'bg-rose-600 text-white'
-    };
-    el.className = `fixed bottom-20 md:bottom-6 right-4 left-4 md:left-auto md:w-96 px-4 py-3 rounded-xl shadow-xl text-sm font-medium z-50 ${colors[type] || colors.info}`;
-    el.textContent = message;
-    el.classList.remove('hidden');
-    clearTimeout(window._toastTimer);
-    window._toastTimer = setTimeout(() => el.classList.add('hidden'), 4000);
-  }
-
-  function closeModal() {
-    document.getElementById('modalRoot').classList.add('hidden');
-  }
 
   async function handleLoginSubmit(event) {
     event.preventDefault();
@@ -65,7 +19,7 @@
 
     errBox.classList.add('hidden');
     btn.disabled = true;
-    btn.innerHTML = '<span class="spinner mr-2"></span> Verificando...';
+    btn.innerHTML = '<span class="spinner mr-2" aria-hidden="true"></span> Verificando...';
 
     try {
       const res = await ApiClient.call('apiLogin', usuario, password);
@@ -75,6 +29,7 @@
     } catch (err) {
       errBox.textContent = err.message;
       errBox.classList.remove('hidden');
+      document.getElementById('loginPassword').focus();
     } finally {
       btn.disabled = false;
       btn.textContent = 'Ingresar al Sistema';
@@ -83,7 +38,8 @@
 
   async function loadBootstrap() {
     document.getElementById('loginView').classList.add('hidden');
-    document.getElementById('loadingOverlay').classList.remove('hidden');
+    document.getElementById('loginView').inert = true;
+    setLoadingState(true);
     try {
       const data = await ApiClient.call('apiGetBootstrap', AppState.token);
       AppState.user = data.user;
@@ -95,12 +51,12 @@
 
       renderShellHeader();
       document.getElementById('appShell').classList.remove('hidden');
-      navigateTo(AppState.user.rol === 'ADMIN' ? 'admin-console' : 'dashboard');
+      await navigateTo(AppState.user.rol === 'ADMIN' ? 'admin-console' : 'dashboard');
     } catch (err) {
       handleForceLogout();
       showToast(err.message, 'error');
     } finally {
-      document.getElementById('loadingOverlay').classList.add('hidden');
+      setLoadingState(false);
     }
   }
 
@@ -118,7 +74,10 @@
     sessionStorage.removeItem(TOKEN_KEY);
     document.getElementById('appShell').classList.add('hidden');
     document.getElementById('loginView').classList.remove('hidden');
+    document.getElementById('loginView').inert = false;
     document.getElementById('loginPassword').value = '';
+    document.title = 'SIGNC — Gestión de Calidad';
+    document.getElementById('loginUsuario').focus();
   }
 
   function renderShellHeader() {
@@ -137,43 +96,49 @@
     document.getElementById('mobileNavGlobalAdmin').classList.toggle('hidden', !isGlobalAdmin);
   }
 
-  function navigateTo(view) {
+  async function navigateTo(view) {
     AppState.currentView = view;
+    document.title = VIEW_TITLES[view] || 'SIGNC — Gestión de Calidad';
+
     document.querySelectorAll('.nav-btn').forEach((btn) => {
       const active = btn.getAttribute('data-nav') === view;
+      if (active) btn.setAttribute('aria-current', 'page');
+      else btn.removeAttribute('aria-current');
       btn.className = `nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition ${
         active ? 'bg-slate-800 text-amber-400 border-l-4 border-amber-500' : 'text-slate-300 hover:bg-slate-800/60 hover:text-white'
       }`;
     });
     document.querySelectorAll('.nav-btn-mobile').forEach((btn) => {
       const active = btn.getAttribute('data-nav') === view;
+      if (active) btn.setAttribute('aria-current', 'page');
+      else btn.removeAttribute('aria-current');
       btn.className = `nav-btn-mobile py-2 rounded-lg text-[11px] font-semibold text-center ${
-        active ? 'bg-slate-800 text-amber-400' : 'text-slate-400'
+        active ? 'bg-slate-800 text-amber-400' : 'text-slate-300'
       }`;
     });
 
     const container = document.getElementById('mainContent');
     if (view === 'dashboard') {
-      renderDashboard(container);
+      await renderDashboard(container);
     } else if (view === 'snc') {
-      SncUI.loadAndRender(container);
+      await SncUI.loadAndRender(container);
     } else if (view === 'auditorias') {
-      AuditUI.loadAndRender(container);
+      await AuditUI.loadAndRender(container);
     } else if (view === 'admin-console') {
-      AdminUI.loadSection('console', container);
+      await AdminUI.loadSection('console', container);
     } else if (view === 'admin-empresas') {
-      AdminUI.loadSection('empresas', container);
+      await AdminUI.loadSection('empresas', container);
     } else if (view === 'admin-catalogos') {
-      AdminUI.loadSection('catalogos', container);
+      await AdminUI.loadSection('catalogos', container);
     } else if (view === 'admin-salud') {
-      AdminUI.loadSection('salud', container);
+      await AdminUI.loadSection('salud', container);
     } else if (view === 'futuros') {
       container.innerHTML = renderFutureRoadmap();
     }
   }
 
   async function renderDashboard(container) {
-    container.innerHTML = '<div class="bg-white rounded-2xl p-8 border border-slate-200 text-center text-sm text-slate-500">Cargando tablero de calidad...</div>';
+    container.innerHTML = '<div class="bg-white rounded-2xl p-8 border border-slate-200 text-center text-sm text-slate-600">Cargando tablero de calidad...</div>';
     try {
       const [sncData, kpis] = await Promise.all([
         ApiClient.call('apiGetSncDashboard', AppState.token),
@@ -208,10 +173,10 @@
       container.innerHTML = `
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
           <div>
-            <h2 class="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight">Hola, ${AppState.user.nombre}</h2>
-            <p class="text-xs text-slate-500">Panel operativo · <strong>${AppState.empresa.nombre}</strong> · Rol: <span class="font-semibold text-amber-700">${rol}</span></p>
+            <h1 class="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight">Hola, ${escapeHtml(AppState.user.nombre)}</h1>
+            <p class="text-xs text-slate-600">Panel operativo · <strong>${escapeHtml(AppState.empresa.nombre)}</strong> · Rol: <span class="font-semibold text-amber-800">${escapeHtml(rol)}</span></p>
           </div>
-          <button onclick="navigateTo('snc'); setTimeout(() => SncUI.openCreateModal(), 250);"
+          <button type="button" id="dashQuickCreateBtn"
             class="px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold rounded-xl text-sm shadow-sm transition">
             + Reportar NC / Mejora
           </button>
@@ -219,101 +184,112 @@
 
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4 mb-6">
           ${cards.map(card => `
-            <div onclick="SncUI.filter.estado='${card.filtro}'; navigateTo('snc');"
-              class="bg-white rounded-2xl p-4 border border-slate-200 border-l-4 ${card.accent} shadow-xs hover:shadow-md transition cursor-pointer">
-              <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">${card.title}</p>
-              <p class="text-3xl font-extrabold font-mono-code text-slate-900 mt-2">${card.count}</p>
-            </div>
+            <button type="button" data-dash-filter="${escapeHtml(card.filtro)}"
+              class="text-left bg-white rounded-2xl p-4 border border-slate-200 border-l-4 ${card.accent} shadow-sm hover:shadow-md transition">
+              <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-600">${escapeHtml(card.title)}</span>
+              <span class="block text-3xl font-extrabold font-mono-code text-slate-900 mt-2">${card.count}</span>
+            </button>
           `).join('')}
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-4 mb-6">
           <div class="bg-slate-900 text-white rounded-2xl p-4 flex items-center justify-between">
             <div>
-              <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Eficacia de Cierres</p>
+              <p class="text-[11px] font-bold uppercase tracking-wider text-slate-300">Eficacia de Cierres</p>
               <p class="text-2xl font-extrabold font-mono-code text-emerald-400 mt-1">${kpis.eficaciaPct}%</p>
-              <p class="text-[11px] text-slate-400">${kpis.cerradas} cerradas de ${kpis.totalHallazgos}</p>
+              <p class="text-[11px] text-slate-300">${kpis.cerradas} cerradas de ${kpis.totalHallazgos}</p>
             </div>
             <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300">ISO §10.2</span>
           </div>
           <div class="bg-slate-900 text-white rounded-2xl p-4 flex items-center justify-between">
             <div>
-              <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Costo No Calidad</p>
+              <p class="text-[11px] font-bold uppercase tracking-wider text-slate-300">Costo No Calidad</p>
               <p class="text-2xl font-extrabold font-mono-code text-amber-400 mt-1">$${Number(kpis.totalCosto || 0).toLocaleString()}</p>
-              <p class="text-[11px] text-slate-400">Acumulado registrado</p>
+              <p class="text-[11px] text-slate-300">Acumulado registrado</p>
             </div>
             <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300">COPQ</span>
           </div>
-          <div onclick="navigateTo('auditorias')" class="bg-slate-900 text-white rounded-2xl p-4 flex items-center justify-between cursor-pointer hover:bg-slate-800 transition">
+          <button type="button" id="dashGoAudBtn" class="text-left bg-slate-900 text-white rounded-2xl p-4 flex items-center justify-between hover:bg-slate-800 transition">
             <div>
-              <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Promedio Global 5S</p>
-              <p class="text-2xl font-extrabold font-mono-code text-sky-400 mt-1">${kpis.promedio5s}%</p>
-              <p class="text-[11px] text-slate-400">${kpis.totalAuditorias} auditorías finalizadas</p>
+              <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-300">Promedio Global 5S</span>
+              <span class="block text-2xl font-extrabold font-mono-code text-sky-400 mt-1">${kpis.promedio5s}%</span>
+              <span class="block text-[11px] text-slate-300">${kpis.totalAuditorias} auditorías finalizadas</span>
             </div>
             <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-300">5S</span>
-          </div>
+          </button>
         </div>
 
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
           <div class="flex items-center justify-between mb-3">
-            <h3 class="font-bold text-slate-900 text-sm">Expedientes Recientes</h3>
-            <button onclick="navigateTo('snc')" class="text-xs font-bold text-amber-600 hover:text-amber-700">Ver todos →</button>
+            <h2 class="font-bold text-slate-900 text-sm">Expedientes Recientes</h2>
+            <button type="button" id="dashSeeAllBtn" class="text-xs font-bold text-amber-700 hover:text-amber-800">Ver todos →</button>
           </div>
           ${sncData.hallazgos.length === 0 ? `
-            <p class="text-sm text-slate-500 py-4">Aún no hay Salidas No Conformes registradas. Usa el botón <strong>+ Reportar NC / Mejora</strong> para crear la primera.</p>
+            <p class="text-sm text-slate-600 py-4">Aún no hay Salidas No Conformes registradas. Usa el botón <strong>+ Reportar NC / Mejora</strong> para crear la primera.</p>
           ` : `
             <div class="divide-y divide-slate-100">
               ${sncData.hallazgos.slice(0, 5).map(h => `
-                <div onclick="navigateTo('snc'); SncUI.openDetail('${h.id}');" class="py-3 flex items-center justify-between gap-3 hover:bg-slate-50 px-2 rounded-xl cursor-pointer">
+                <button type="button" data-dash-open="${escapeHtml(h.id)}"
+                  class="w-full text-left py-3 flex items-center justify-between gap-3 hover:bg-slate-50 px-2 rounded-xl transition">
                   <div class="min-w-0">
-                    <p class="text-sm font-semibold text-slate-800 truncate"><span class="font-mono-code text-xs text-slate-500 mr-2">${h.consecutivo}</span>${h.resumen_solicitud}</p>
-                    <p class="text-xs text-slate-400">${SncUI.getAreaName(h.area_asignada_id)} · ${h.fase_actual}</p>
+                    <p class="text-sm font-semibold text-slate-800 truncate"><span class="font-mono-code text-xs text-slate-600 mr-2">${escapeHtml(h.consecutivo)}</span>${escapeHtml(h.resumen_solicitud)}</p>
+                    <p class="text-xs text-slate-600">${escapeHtml(getAreaName(h.area_asignada_id))} · ${escapeHtml(h.fase_actual)}</p>
                   </div>
-                  ${SncUI.badgeEstado(h.estado_actual)}
-                </div>
+                  ${renderEstadoBadge(h.estado_actual)}
+                </button>
               `).join('')}
             </div>
           `}
         </div>
       `;
+
+      document.getElementById('dashQuickCreateBtn').addEventListener('click', async () => {
+        await navigateTo('snc');
+        SncUI.openCreateModal();
+      });
+      document.getElementById('dashGoAudBtn').addEventListener('click', () => navigateTo('auditorias'));
+      document.getElementById('dashSeeAllBtn').addEventListener('click', () => navigateTo('snc'));
+      container.querySelectorAll('[data-dash-filter]').forEach(el => {
+        el.addEventListener('click', () => {
+          SncUI.filter.estado = el.getAttribute('data-dash-filter');
+          navigateTo('snc');
+        });
+      });
+      container.querySelectorAll('[data-dash-open]').forEach(el => {
+        el.addEventListener('click', async () => {
+          const hid = el.getAttribute('data-dash-open');
+          await SncUI.openDetail(hid);
+        });
+      });
     } catch (err) {
       showToast(err.message, 'error');
     }
   }
 
-  function renderModulePlaceholder(title, desc) {
-    return `
-      <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs">
-        <h2 class="text-xl font-bold text-slate-900 mb-2">${title}</h2>
-        <p class="text-sm text-slate-600">${desc}</p>
-      </div>
-    `;
-  }
-
   function renderFutureRoadmap() {
     return `
-      <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-4">
-        <h2 class="text-xl font-extrabold text-slate-900">Módulos Escalables (Olas 1–3)</h2>
+      <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
+        <h1 class="text-xl font-extrabold text-slate-900">Módulos Escalables (Olas 1–3)</h1>
         <div class="grid md:grid-cols-3 gap-4 text-sm">
           <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
-            <h3 class="font-bold text-amber-700 mb-2">Ola 1 — Corto Plazo</h3>
-            <ul class="list-disc pl-4 space-y-1 text-slate-600">
+            <h2 class="font-bold text-amber-800 mb-2">Ola 1 — Corto Plazo</h2>
+            <ul class="list-disc pl-4 space-y-1 text-slate-700">
               <li>Metrología y Calibración</li>
               <li>Recepción MP y Proveedores</li>
               <li>PQRS / Reclamos de Clientes</li>
             </ul>
           </div>
           <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
-            <h3 class="font-bold text-sky-700 mb-2">Ola 2 — Mediano Plazo</h3>
-            <ul class="list-disc pl-4 space-y-1 text-slate-600">
+            <h2 class="font-bold text-sky-800 mb-2">Ola 2 — Mediano Plazo</h2>
+            <ul class="list-disc pl-4 space-y-1 text-slate-700">
               <li>Indicadores y Costos (COPQ)</li>
               <li>Control Documental e Instructivos</li>
               <li>Inspección en Proceso y PT</li>
             </ul>
           </div>
           <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
-            <h3 class="font-bold text-slate-700 mb-2">Ola 3 — Largo Plazo</h3>
-            <ul class="list-disc pl-4 space-y-1 text-slate-600">
+            <h2 class="font-bold text-slate-800 mb-2">Ola 3 — Largo Plazo</h2>
+            <ul class="list-disc pl-4 space-y-1 text-slate-700">
               <li>Competencias y Calificación</li>
               <li>Mantenimiento Preventivo (Calidad)</li>
             </ul>
@@ -324,6 +300,27 @@
   }
 
   window.addEventListener('DOMContentLoaded', () => {
+    const loginForm = document.getElementById('loginForm');
+    if (loginForm) loginForm.addEventListener('submit', handleLoginSubmit);
+
+    const togglePwdBtn = document.getElementById('togglePwdBtn');
+    const pwdInput = document.getElementById('loginPassword');
+    if (togglePwdBtn && pwdInput) {
+      togglePwdBtn.addEventListener('click', () => {
+        const show = pwdInput.type === 'password';
+        pwdInput.type = show ? 'text' : 'password';
+        togglePwdBtn.setAttribute('aria-pressed', String(show));
+        togglePwdBtn.textContent = show ? 'Ocultar' : 'Mostrar';
+      });
+    }
+
+    document.querySelectorAll('[data-nav]').forEach(btn => {
+      btn.addEventListener('click', () => navigateTo(btn.getAttribute('data-nav')));
+    });
+    document.querySelectorAll('[data-action="logout"]').forEach(btn => {
+      btn.addEventListener('click', handleLogout);
+    });
+
     if (AppState.token) {
       loadBootstrap();
     }

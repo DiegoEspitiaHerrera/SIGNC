@@ -5,8 +5,8 @@ Aplicación modular de Control de Calidad (**SIGNC**) construida inicialmente co
 ## Mapa de Carpetas
 - `docs/` — Especificaciones aprobadas (`MDD-002`, `DDS-004`, `ARCHITECTURE.md`).
 - `.agents/rules/` — Reglas de desarrollo y restricciones del proyecto.
-- `.agents/skills/` — Habilidades de verificación (ej. `code-review`).
-- `src/` *(proyectada para Paso 4)* — Código Google Apps Script (`backend/*.gs`, `frontend/*.html`, `appsscript.json`).
+- `.agents/skills/` — Habilidades de verificación (`code-review`, `security-auditor`, `frontend-mobile-security-xss-scan`).
+- `src/` — Código Google Apps Script (`backend/*.gs`, `frontend/*.html`, `appsscript.json`).
 
 ## Comandos Clave
 - **Sincronizar código a Apps Script:** `clasp push`

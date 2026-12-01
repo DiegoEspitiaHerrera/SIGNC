@@ -100,7 +100,7 @@ function ensureGlobalAdmin_() {
   }
   if (adminUser) {
     if (adminUser.empresa_id !== 'GLOBAL' || adminUser.area_id !== '') {
-      repoUpdateById(SHEETS.USUARIOS, adminUser.id, { empresa_id: 'GLOBAL', area_id: '' });
+      repoUpdateById(SHEETS.USUARIOS, adminUser.id, { empresa_id: 'GLOBAL', area_id: '' }, null, true);
     }
     return;
   }

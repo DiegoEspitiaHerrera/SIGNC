@@ -115,6 +115,9 @@ function adminSaveArea(payload) {
     throw new Error('Empresa y nombre del área son obligatorios.');
   }
   return withScriptLock(function() {
+    var empExists = repoGetAll(SHEETS.EMPRESAS).some(function(e) { return e.id === payload.empresa_id; });
+    if (!empExists) throw new Error('La empresa especificada no existe.');
+
     var reqTec = payload.requiere_datos_tecnicos === true || String(payload.requiere_datos_tecnicos).toUpperCase() === 'TRUE';
     var activa = payload.activa !== false && String(payload.activa).toUpperCase() !== 'FALSE';
     if (payload.id) {
@@ -142,6 +145,9 @@ function adminSaveProceso(payload) {
     throw new Error('Empresa, área y nombre del proceso son obligatorios.');
   }
   return withScriptLock(function() {
+    var areaValid = repoGetByEmpresa(SHEETS.AREAS, payload.empresa_id).some(function(a) { return a.id === payload.area_id; });
+    if (!areaValid) throw new Error('El área seleccionada no pertenece a la empresa.');
+
     var activo = payload.activo !== false && String(payload.activo).toUpperCase() !== 'FALSE';
     if (payload.id) {
       return repoUpdateById(SHEETS.PROCESOS, payload.id, {
@@ -162,17 +168,30 @@ function adminSaveProceso(payload) {
 
 /**
  * Crea o actualiza un usuario de empresa en USR_Usuarios.
- * No permite asignar el rol global ADMIN desde aquí.
+ * No permite asignar el rol global ADMIN ni modificar al superadministrador USR-ADMIN.
  */
 function adminSaveUsuario(payload) {
   if (!payload || !payload.empresa_id || !payload.nombre || !payload.usuario || !payload.rol) {
     throw new Error('Empresa, nombre, usuario y rol son obligatorios.');
   }
+  if (payload.id === 'USR-ADMIN') {
+    throw new Error('El administrador global no puede modificarse desde esta operación.');
+  }
   if (ALLOWED_COMPANY_ROLES.indexOf(payload.rol) === -1) {
     throw new Error('Rol no permitido para usuarios de empresa: ' + payload.rol);
   }
+  if (payload.password && String(payload.password).length < 8) {
+    throw new Error('La contraseña debe tener al menos 8 caracteres.');
+  }
   var normUser = String(payload.usuario).trim().toLowerCase();
   return withScriptLock(function() {
+    var empExists = repoGetAll(SHEETS.EMPRESAS).some(function(e) { return e.id === payload.empresa_id; });
+    if (!empExists) throw new Error('La empresa especificada no existe.');
+    if (payload.area_id) {
+      var areaValid = repoGetByEmpresa(SHEETS.AREAS, payload.empresa_id).some(function(a) { return a.id === payload.area_id; });
+      if (!areaValid) throw new Error('El área seleccionada no pertenece a la empresa.');
+    }
+
     var allUsers = repoGetAll(SHEETS.USUARIOS);
     for (var i = 0; i < allUsers.length; i++) {
       if (String(allUsers[i].usuario).trim().toLowerCase() === normUser && allUsers[i].id !== payload.id) {
@@ -193,13 +212,14 @@ function adminSaveUsuario(payload) {
       if (payload.password) {
         patch.password_hash = hashPassword(String(payload.password));
       }
-      var updated = repoUpdateById(SHEETS.USUARIOS, payload.id, patch);
+      var updated = repoUpdateById(SHEETS.USUARIOS, payload.id, patch, null, true);
+      revokeUserSessions(payload.id);
       delete updated.password_hash;
       return updated;
     }
 
     if (!payload.password) {
-      throw new Error('Debes asignar una contraseña inicial para el nuevo usuario.');
+      throw new Error('Debes asignar una contraseña inicial de al menos 8 caracteres.');
     }
     var record = {
       id: generateId('USR'),

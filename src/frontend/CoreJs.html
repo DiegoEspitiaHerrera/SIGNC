@@ -1,0 +1,221 @@
+<script>
+  const TOKEN_KEY = 'signc_session_token';
+
+  const AppState = {
+    token: sessionStorage.getItem(TOKEN_KEY) || null,
+    user: null,
+    empresa: null,
+    areas: [],
+    procesos: [],
+    catalogos: [],
+    usuarios: [],
+    currentView: 'dashboard',
+    lastTriggerEl: null
+  };
+
+  /**
+   * Escapa caracteres HTML peligrosos para prevenir XSS (CWE-79).
+   */
+  function escapeHtml(val) {
+    if (val === null || val === undefined) return '';
+    return String(val)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;')
+      .replace(/\//g, '&#x2F;');
+  }
+
+  /**
+   * Valida que una URL externa use exclusivamente esquema http: o https:.
+   */
+  function safeUrl(rawUrl) {
+    if (!rawUrl) return '#';
+    try {
+      const parsed = new URL(String(rawUrl));
+      if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+        return parsed.href;
+      }
+    } catch (_) {}
+    return '#';
+  }
+
+  function getAreaName(id) {
+    const a = AppState.areas.find(x => x.id === id);
+    return a ? a.nombre : '—';
+  }
+
+  function getUserName(id) {
+    const u = AppState.usuarios.find(x => x.id === id);
+    return u ? u.nombre : 'Sin asignar';
+  }
+
+  function renderEstadoBadge(estado) {
+    const safe = escapeHtml(estado || '');
+    const map = {
+      PENDIENTE: 'bg-amber-50 text-amber-800 border-amber-300',
+      ACTIVA: 'bg-sky-50 text-sky-800 border-sky-300',
+      PAUSADA: 'bg-purple-50 text-purple-800 border-purple-300',
+      CERRADA: 'bg-emerald-50 text-emerald-800 border-emerald-300',
+      ANULADA: 'bg-slate-100 text-slate-600 border-slate-300'
+    };
+    return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${map[estado] || 'bg-slate-100 text-slate-700 border-slate-300'}">${safe}</span>`;
+  }
+
+  const ApiClient = {
+    call(fnName, ...args) {
+      return new Promise((resolve, reject) => {
+        if (typeof google === 'undefined' || !google.script || !google.script.run) {
+          reject(new Error('Entorno Google Apps Script no disponible.'));
+          return;
+        }
+        google.script.run
+          .withSuccessHandler((res) => {
+            if (res && res.ok) {
+              resolve(res.data);
+            } else {
+              const msg = (res && res.error) ? res.error : 'Error inesperado en el servidor.';
+              if (msg.toLowerCase().includes('sesión') && (msg.toLowerCase().includes('expirado') || msg.toLowerCase().includes('revocada'))) {
+                if (typeof handleForceLogout === 'function') handleForceLogout();
+              }
+              reject(new Error(msg));
+            }
+          })
+          .withFailureHandler((err) => {
+            reject(new Error(err && err.message ? err.message : 'Error de comunicación con el servidor.'));
+          })[fnName](...args);
+      });
+    }
+  };
+
+  function setLoadingState(active) {
+    const overlay = document.getElementById('loadingOverlay');
+    const shell = document.getElementById('appShell');
+    const login = document.getElementById('loginView');
+    if (active) {
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+      if (shell && !shell.classList.contains('hidden')) shell.inert = true;
+      if (login && !login.classList.contains('hidden')) login.inert = true;
+    } else {
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+      if (shell) shell.inert = false;
+      if (login) login.inert = false;
+    }
+  }
+
+  /**
+   * Notificación Toast apilable con Popover API + región aria-live cortés.
+   */
+  function showToast(message, type = 'info') {
+    const region = document.getElementById('toastRegion');
+    const live = document.getElementById('ariaLiveRegion');
+    if (!region) return;
+
+    const colors = {
+      info: 'bg-slate-900 text-white border-slate-700',
+      success: 'bg-emerald-700 text-white border-emerald-600',
+      error: 'bg-rose-700 text-white border-rose-600'
+    };
+
+    const toast = document.createElement('div');
+    toast.className = `toast-item flex items-center justify-between gap-3 px-4 py-3 rounded-xl shadow-xl border text-sm font-medium ${colors[type] || colors.info}`;
+
+    const textSpan = document.createElement('span');
+    textSpan.textContent = String(message || '');
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'text-white/80 hover:text-white font-bold px-2 py-1 rounded';
+    closeBtn.setAttribute('aria-label', 'Cerrar notificación');
+    closeBtn.textContent = '×';
+
+    const dismiss = () => {
+      toast.remove();
+      if (region.children.length === 0 && region.hidePopover) {
+        try { region.hidePopover(); } catch (_) {}
+      }
+    };
+    closeBtn.addEventListener('click', dismiss);
+
+    toast.appendChild(textSpan);
+    toast.appendChild(closeBtn);
+    region.appendChild(toast);
+
+    if (region.showPopover) {
+      try { region.showPopover(); } catch (_) {}
+    }
+
+    if (document.ariaNotify) {
+      try { document.ariaNotify(String(message || ''), { priority: type === 'error' ? 'high' : 'normal' }); } catch (_) {}
+    } else if (live) {
+      live.textContent = '';
+      setTimeout(() => { live.textContent = String(message || ''); }, 30);
+    }
+
+    let timer = setTimeout(dismiss, 5000);
+    toast.addEventListener('mouseenter', () => clearTimeout(timer));
+    toast.addEventListener('focusin', () => clearTimeout(timer));
+    toast.addEventListener('mouseleave', () => { timer = setTimeout(dismiss, 2500); });
+  }
+
+  /**
+   * Abre un diálogo modal nativo (<dialog>) accesible y con restauración de foco.
+   */
+  function openAppDialog({ title, bodyHtml, onMount }) {
+    const dialog = document.getElementById('modalRoot');
+    if (!dialog) return;
+    AppState.lastTriggerEl = document.activeElement;
+
+    dialog.innerHTML = `
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between gap-3">
+        <h1 id="modalTitle" class="font-bold text-base">${escapeHtml(title)}</h1>
+        <button type="button" data-dialog-close aria-label="Cerrar ventana" class="text-slate-300 hover:text-white text-xl font-bold px-2 py-1 rounded-lg">×</button>
+      </div>
+      <div id="modalBodySlot"></div>
+    `;
+    dialog.querySelector('#modalBodySlot').innerHTML = bodyHtml;
+    dialog.querySelector('[data-dialog-close]').addEventListener('click', closeModal);
+
+    if (typeof dialog.showModal === 'function') {
+      if (!dialog.open) dialog.showModal();
+    } else {
+      dialog.setAttribute('open', '');
+    }
+
+    const firstInput = dialog.querySelector('input:not([type="hidden"]), select, textarea');
+    if (firstInput) firstInput.focus();
+
+    if (typeof onMount === 'function') onMount(dialog);
+  }
+
+  function closeModal() {
+    const dialog = document.getElementById('modalRoot');
+    if (!dialog) return;
+    if (typeof dialog.close === 'function' && dialog.open) {
+      dialog.close();
+    } else {
+      dialog.removeAttribute('open');
+    }
+    dialog.replaceChildren();
+    if (AppState.lastTriggerEl && typeof AppState.lastTriggerEl.focus === 'function') {
+      AppState.lastTriggerEl.focus();
+    }
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    const dialog = document.getElementById('modalRoot');
+    if (dialog) {
+      // Fallback light-dismiss en clic sobre el backdrop para navegadores sin closedby="any"
+      dialog.addEventListener('click', (e) => {
+        if (e.target === dialog) closeModal();
+      });
+      dialog.addEventListener('cancel', () => {
+        if (AppState.lastTriggerEl && typeof AppState.lastTriggerEl.focus === 'function') {
+          setTimeout(() => AppState.lastTriggerEl.focus(), 0);
+        }
+      });
+    }
+  });
+</script>

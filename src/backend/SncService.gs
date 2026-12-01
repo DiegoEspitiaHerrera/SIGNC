@@ -1,7 +1,44 @@
 /**
  * Lógica de negocio del Módulo 1: Salidas No Conformes, Acciones Correctivas y Oportunidades de Mejora.
- * Implementa la máquina de estados, permisos por rol y validaciones de docs/DDS-004_Maquina_Estados_Permisos.md.
+ * Implementa la máquina de estados, permisos estrictos por rol/área y validaciones de docs/DDS-004_Maquina_Estados_Permisos.md.
  */
+
+var ALLOWED_TIPOS_HALLAZGO = ['SNC_REAL', 'SNC_POTENCIAL', 'OPORTUNIDAD_MEJORA'];
+var ALLOWED_ORIGEN_MODULOS = ['MANUAL', 'AUDITORIA', 'METROLOGIA', 'RECEPCION_MP', 'PQRS', 'INSPECCION'];
+var ALLOWED_RESULTADOS_CIERRE = ['IMPLEMENTADA_EFICAZ', 'IMPLEMENTADA_NO_EFICAZ', 'NO_IMPLEMENTADA'];
+
+/**
+ * Recorta y valida longitud máxima de cadenas de texto.
+ */
+function clipText_(val, maxLen) {
+  var s = String(val || '').trim();
+  if (maxLen && s.length > maxLen) {
+    throw new Error('El texto supera el máximo permitido de ' + maxLen + ' caracteres.');
+  }
+  return s;
+}
+
+/**
+ * Valida que un área pertenezca a la empresa indicada.
+ */
+function assertAreaInEmpresa_(empresaId, areaId, label) {
+  if (!areaId) return null;
+  var areas = repoGetByEmpresa(SHEETS.AREAS, empresaId);
+  var found = areas.filter(function(a) { return a.id === areaId; })[0];
+  if (!found) throw new Error((label || 'Área') + ' inválida para tu empresa.');
+  return found;
+}
+
+/**
+ * Valida que un usuario pertenezca a la empresa indicada.
+ */
+function assertUserInEmpresa_(empresaId, userId, label) {
+  if (!userId) return null;
+  var users = repoGetByEmpresa(SHEETS.USUARIOS, empresaId);
+  var found = users.filter(function(u) { return u.id === userId; })[0];
+  if (!found) throw new Error((label || 'Usuario') + ' inválido para tu empresa.');
+  return found;
+}
 
 /**
  * Determina si un usuario puede ver un hallazgo según su rol y área.
@@ -10,13 +47,31 @@
  * @return {boolean}
  */
 function canUserViewHallazgo_(user, h) {
-  if (user.rol === ROLES.ADMIN || user.rol === ROLES.GERENCIA) return true;
+  if (user.rol === ROLES.GERENCIA) return true;
   if (user.rol === ROLES.COORDINADOR) {
     return h.area_asignada_id === user.area_id ||
            h.area_identifica_id === user.area_id ||
            h.solicitante_id === user.id;
   }
   return h.responsable_actual_id === user.id || h.solicitante_id === user.id;
+}
+
+/**
+ * Verifica si un coordinador pertenece al área del hallazgo.
+ */
+function isCoordOfHallazgo_(user, h) {
+  return user.rol === ROLES.COORDINADOR &&
+    Boolean(user.area_id) &&
+    (h.area_asignada_id === user.area_id || h.area_identifica_id === user.area_id);
+}
+
+/**
+ * Verifica si el usuario puede ejecutar trabajo operativo (Desarrollo/Análisis) sobre el hallazgo.
+ */
+function canOperateHallazgo_(user, h) {
+  if (user.rol === ROLES.GERENCIA) return true;
+  if (user.rol === ROLES.COORDINADOR && user.area_id && h.area_asignada_id === user.area_id) return true;
+  return Boolean(h.responsable_actual_id) && h.responsable_actual_id === user.id;
 }
 
 /**
@@ -101,9 +156,6 @@ function sncGetDetail(user, hallazgoId) {
 /**
  * Genera el siguiente consecutivo anual (SNC-2026-001 o OM-2026-001).
  * Debe ejecutarse dentro de withScriptLock.
- * @param {string} empresaId
- * @param {string} tipoHallazgo
- * @return {string}
  */
 function nextHallazgoConsecutivo_(empresaId, tipoHallazgo) {
   var prefix = tipoHallazgo === 'OPORTUNIDAD_MEJORA' ? 'OM' : 'SNC';
@@ -124,86 +176,108 @@ function nextHallazgoConsecutivo_(empresaId, tipoHallazgo) {
 }
 
 /**
- * Crea una nueva solicitud de NC u Oportunidad de Mejora.
- * @param {Object} user
- * @param {Object} payload
- * @return {Object}
+ * Creación interna de hallazgo (debe ejecutarse bajo ScriptLock activo).
  */
-function sncCreate(user, payload) {
+function sncCreateLocked_(user, payload) {
   if (!payload || !payload.tipo_hallazgo || !payload.area_identifica_id || !payload.resumen_solicitud) {
     throw new Error('Debes indicar tipo de hallazgo, área donde se identifica y un resumen breve.');
   }
+  if (ALLOWED_TIPOS_HALLAZGO.indexOf(payload.tipo_hallazgo) === -1) {
+    throw new Error('Tipo de hallazgo no válido.');
+  }
+  var origenModulo = payload.origen_modulo || 'MANUAL';
+  if (ALLOWED_ORIGEN_MODULOS.indexOf(origenModulo) === -1) {
+    throw new Error('Módulo de origen no válido.');
+  }
 
-  return withScriptLock(function() {
-    var now = new Date().toISOString();
-    var consecutivo = nextHallazgoConsecutivo_(user.empresa_id, payload.tipo_hallazgo);
-    var hasAsignacion = Boolean(payload.area_asignada_id);
-    var faseInicial = hasAsignacion ? FASES.ASIGNACION : FASES.SOLICITUD;
+  assertAreaInEmpresa_(user.empresa_id, payload.area_identifica_id, 'Área que identifica');
+  if (payload.area_asignada_id) {
+    assertAreaInEmpresa_(user.empresa_id, payload.area_asignada_id, 'Área asignada');
+  }
+  if (payload.responsable_actual_id) {
+    assertUserInEmpresa_(user.empresa_id, payload.responsable_actual_id, 'Responsable asignado');
+  }
 
-    var record = {
-      id: generateId('SNC'),
-      empresa_id: user.empresa_id,
-      consecutivo: consecutivo,
-      tipo_hallazgo: payload.tipo_hallazgo,
-      origen_modulo: payload.origen_modulo || 'MANUAL',
-      origen_referencia_id: payload.origen_referencia_id || '',
-      fase_actual: faseInicial,
-      estado_actual: ESTADOS.PENDIENTE,
-      solicitante_id: user.id,
-      area_identifica_id: payload.area_identifica_id,
-      proceso_identifica_id: payload.proceso_identifica_id || '',
-      area_asignada_id: payload.area_asignada_id || '',
-      responsable_actual_id: payload.responsable_actual_id || '',
-      involucrado_area_id: '',
-      involucrado_usuario_id: '',
-      resumen_solicitud: String(payload.resumen_solicitud).trim(),
-      descripcion_detalle: payload.descripcion_detalle || '',
-      origen_snc: payload.origen_snc || '',
-      fuente_deteccion: payload.fuente_deteccion || '',
-      datos_tecnicos_json: '',
-      beneficios_oportunidad: '',
-      resultado_cierre: '',
-      fecha_deteccion: payload.fecha_deteccion || now.substring(0, 10),
-      fecha_cierre: '',
-      tiempo_pausado_min: 0
-    };
+  var resumen = clipText_(payload.resumen_solicitud, 200);
+  if (!resumen) throw new Error('El resumen de solicitud no puede estar vacío.');
 
-    repoInsert(SHEETS.SNC_HALLAZGOS, record);
-    repoLogHistorial({
-      empresa_id: user.empresa_id,
-      modulo: 'SNC',
-      entidad_id: record.id,
-      evento: 'CREACION',
-      fase_anterior: '',
-      fase_nueva: faseInicial,
-      estado_anterior: '',
-      estado_nuevo: ESTADOS.PENDIENTE,
-      usuario_id: user.id,
-      motivo: record.resumen_solicitud
+  var now = new Date().toISOString();
+  var consecutivo = nextHallazgoConsecutivo_(user.empresa_id, payload.tipo_hallazgo);
+  var hasAsignacion = Boolean(payload.area_asignada_id);
+  var faseInicial = hasAsignacion ? FASES.ASIGNACION : FASES.SOLICITUD;
+
+  var record = {
+    id: generateId('SNC'),
+    empresa_id: user.empresa_id,
+    consecutivo: consecutivo,
+    tipo_hallazgo: payload.tipo_hallazgo,
+    origen_modulo: origenModulo,
+    origen_referencia_id: clipText_(payload.origen_referencia_id || '', 80),
+    fase_actual: faseInicial,
+    estado_actual: ESTADOS.PENDIENTE,
+    solicitante_id: user.id,
+    area_identifica_id: payload.area_identifica_id,
+    proceso_identifica_id: payload.proceso_identifica_id || '',
+    area_asignada_id: payload.area_asignada_id || '',
+    responsable_actual_id: payload.responsable_actual_id || '',
+    involucrado_area_id: '',
+    involucrado_usuario_id: '',
+    resumen_solicitud: resumen,
+    descripcion_detalle: clipText_(payload.descripcion_detalle || '', 4000),
+    origen_snc: clipText_(payload.origen_snc || '', 120),
+    fuente_deteccion: clipText_(payload.fuente_deteccion || '', 120),
+    datos_tecnicos_json: '',
+    beneficios_oportunidad: '',
+    resultado_cierre: '',
+    fecha_deteccion: payload.fecha_deteccion || now.substring(0, 10),
+    fecha_cierre: '',
+    tiempo_pausado_min: 0
+  };
+
+  repoInsert(SHEETS.SNC_HALLAZGOS, record);
+  repoLogHistorial({
+    empresa_id: user.empresa_id,
+    modulo: 'SNC',
+    entidad_id: record.id,
+    evento: 'CREACION',
+    fase_anterior: '',
+    fase_nueva: faseInicial,
+    estado_anterior: '',
+    estado_nuevo: ESTADOS.PENDIENTE,
+    usuario_id: user.id,
+    motivo: record.resumen_solicitud
+  });
+
+  if (hasAsignacion) {
+    repoInsert(SHEETS.SNC_ASIGNACIONES, {
+      id: generateId('ASG'),
+      hallazgo_id: record.id,
+      de_usuario_id: user.id,
+      a_area_id: payload.area_asignada_id,
+      a_usuario_id: payload.responsable_actual_id || '',
+      fase: FASES.ASIGNACION,
+      tipo: 'INICIAL',
+      motivo: 'Asignación en solicitud',
+      aceptada: false,
+      fecha_asignacion: now,
+      fecha_aceptacion: ''
     });
+  }
 
-    if (hasAsignacion) {
-      repoInsert(SHEETS.SNC_ASIGNACIONES, {
-        id: generateId('ASG'),
-        hallazgo_id: record.id,
-        de_usuario_id: user.id,
-        a_area_id: payload.area_asignada_id,
-        a_usuario_id: payload.responsable_actual_id || '',
-        fase: FASES.ASIGNACION,
-        tipo: 'INICIAL',
-        motivo: 'Asignación en solicitud',
-        aceptada: false,
-        fecha_asignacion: now,
-        fecha_aceptacion: ''
-      });
-    }
+  return record;
+}
 
-    return record;
+/**
+ * Crea una nueva solicitud de NC u Oportunidad de Mejora.
+ */
+function sncCreate(user, payload) {
+  return withScriptLock(function() {
+    return sncCreateLocked_(user, payload);
   });
 }
 
 /**
- * Ejecuta acciones y transiciones de la máquina de estados (DDS-004).
+ * Ejecuta acciones y transiciones de la máquina de estados (DDS-004) con RBAC estricto.
  * @param {Object} user
  * @param {Object} payload { hallazgo_id, action, ... }
  * @return {Object} hallazgo actualizado
@@ -220,6 +294,9 @@ function sncExecuteAction(user, payload) {
       if (all[i].id === payload.hallazgo_id) { h = all[i]; break; }
     }
     if (!h) throw new Error('Hallazgo no encontrado.');
+    if (!canUserViewHallazgo_(user, h)) {
+      throw new Error('No tienes acceso a este expediente.');
+    }
     if (h.estado_actual === ESTADOS.CERRADA || h.estado_actual === ESTADOS.ANULADA) {
       throw new Error('Este expediente ya está cerrado o anulado y no admite modificaciones.');
     }
@@ -228,29 +305,55 @@ function sncExecuteAction(user, payload) {
     var action = payload.action;
     var patch = {};
     var evento = action;
-    var motivo = payload.motivo || '';
+    var motivo = clipText_(payload.motivo || '', 1000);
 
-    if (action === 'ASIGNAR' || action === 'REASIGNAR') {
-      if (user.rol !== ROLES.GERENCIA && user.rol !== ROLES.COORDINADOR && user.rol !== ROLES.ADMIN) {
-        if (action === 'ASIGNAR' && h.solicitante_id !== user.id) {
-          throw new Error('Solo Gerencia, Coordinadores o el solicitante inicial pueden asignar.');
-        }
+    if (action === 'ASIGNAR') {
+      if (h.fase_actual !== FASES.SOLICITUD) {
+        throw new Error('Solo se puede realizar asignación inicial desde la fase de Solicitud.');
+      }
+      if (user.rol !== ROLES.GERENCIA && !isCoordOfHallazgo_(user, h) && h.solicitante_id !== user.id) {
+        throw new Error('No tienes permisos para asignar esta solicitud.');
       }
       if (!payload.area_asignada_id) throw new Error('Selecciona el área destino.');
+      assertAreaInEmpresa_(user.empresa_id, payload.area_asignada_id, 'Área destino');
+      if (payload.responsable_actual_id) assertUserInEmpresa_(user.empresa_id, payload.responsable_actual_id, 'Responsable');
+
       patch.area_asignada_id = payload.area_asignada_id;
       patch.responsable_actual_id = payload.responsable_actual_id || '';
-      if (h.fase_actual === FASES.SOLICITUD) {
-        patch.fase_actual = FASES.ASIGNACION;
-        patch.estado_actual = ESTADOS.PENDIENTE;
-      }
+      patch.fase_actual = FASES.ASIGNACION;
+      patch.estado_actual = ESTADOS.PENDIENTE;
+
       repoInsert(SHEETS.SNC_ASIGNACIONES, {
         id: generateId('ASG'),
         hallazgo_id: h.id,
         de_usuario_id: user.id,
         a_area_id: payload.area_asignada_id,
         a_usuario_id: payload.responsable_actual_id || '',
-        fase: patch.fase_actual || h.fase_actual,
-        tipo: action === 'ASIGNAR' ? 'INICIAL' : 'REASIGNACION',
+        fase: FASES.ASIGNACION,
+        tipo: 'INICIAL',
+        motivo: motivo,
+        aceptada: false,
+        fecha_asignacion: now,
+        fecha_aceptacion: ''
+      });
+    } else if (action === 'REASIGNAR') {
+      if (user.rol !== ROLES.GERENCIA && !isCoordOfHallazgo_(user, h)) {
+        throw new Error('Solo Gerencia o el Coordinador del área pueden reasignar.');
+      }
+      if (!payload.area_asignada_id) throw new Error('Selecciona el área destino.');
+      assertAreaInEmpresa_(user.empresa_id, payload.area_asignada_id, 'Área destino');
+      if (payload.responsable_actual_id) assertUserInEmpresa_(user.empresa_id, payload.responsable_actual_id, 'Responsable');
+
+      patch.area_asignada_id = payload.area_asignada_id;
+      patch.responsable_actual_id = payload.responsable_actual_id || '';
+      repoInsert(SHEETS.SNC_ASIGNACIONES, {
+        id: generateId('ASG'),
+        hallazgo_id: h.id,
+        de_usuario_id: user.id,
+        a_area_id: payload.area_asignada_id,
+        a_usuario_id: payload.responsable_actual_id || '',
+        fase: h.fase_actual,
+        tipo: 'REASIGNACION',
         motivo: motivo,
         aceptada: false,
         fecha_asignacion: now,
@@ -258,29 +361,56 @@ function sncExecuteAction(user, payload) {
       });
     } else if (action === 'ACEPTAR') {
       if (h.fase_actual !== FASES.ASIGNACION) throw new Error('Solo se aceptan hallazgos en fase de Asignación.');
+      var canAccept = user.rol === ROLES.GERENCIA ||
+        (user.rol === ROLES.COORDINADOR && user.area_id === h.area_asignada_id) ||
+        (h.responsable_actual_id && h.responsable_actual_id === user.id) ||
+        (!h.responsable_actual_id && user.area_id === h.area_asignada_id);
+      if (!canAccept) throw new Error('No estás autorizado para aceptar esta asignación.');
+
+      var respId = (user.rol === ROLES.GERENCIA || user.rol === ROLES.COORDINADOR) && payload.responsable_actual_id
+        ? payload.responsable_actual_id
+        : user.id;
+      assertUserInEmpresa_(user.empresa_id, respId, 'Responsable');
+
       patch.fase_actual = FASES.DESARROLLO;
       patch.estado_actual = ESTADOS.ACTIVA;
-      patch.responsable_actual_id = payload.responsable_actual_id || user.id;
+      patch.responsable_actual_id = respId;
       evento = 'ACEPTACION';
     } else if (action === 'GUARDAR_DESARROLLO' || action === 'AVANZAR_ANALISIS') {
-      patch.descripcion_detalle = payload.descripcion_detalle !== undefined ? payload.descripcion_detalle : h.descripcion_detalle;
-      patch.origen_snc = payload.origen_snc !== undefined ? payload.origen_snc : h.origen_snc;
-      patch.fuente_deteccion = payload.fuente_deteccion !== undefined ? payload.fuente_deteccion : h.fuente_deteccion;
+      if (h.fase_actual !== FASES.DESARROLLO || h.estado_actual !== ESTADOS.ACTIVA) {
+        throw new Error('El desarrollo solo puede editarse cuando el expediente está activo en fase de Desarrollo.');
+      }
+      if (!canOperateHallazgo_(user, h)) {
+        throw new Error('Solo el responsable asignado, el Coordinador del área o Gerencia pueden editar Desarrollo.');
+      }
+
+      if (payload.involucrado_area_id) assertAreaInEmpresa_(user.empresa_id, payload.involucrado_area_id, 'Área involucrada');
+      if (payload.involucrado_usuario_id) assertUserInEmpresa_(user.empresa_id, payload.involucrado_usuario_id, 'Usuario involucrado');
+
+      patch.descripcion_detalle = payload.descripcion_detalle !== undefined ? clipText_(payload.descripcion_detalle, 4000) : h.descripcion_detalle;
+      patch.origen_snc = payload.origen_snc !== undefined ? clipText_(payload.origen_snc, 120) : h.origen_snc;
+      patch.fuente_deteccion = payload.fuente_deteccion !== undefined ? clipText_(payload.fuente_deteccion, 120) : h.fuente_deteccion;
       patch.fecha_deteccion = payload.fecha_deteccion !== undefined ? payload.fecha_deteccion : h.fecha_deteccion;
       patch.involucrado_area_id = payload.involucrado_area_id !== undefined ? payload.involucrado_area_id : h.involucrado_area_id;
       patch.involucrado_usuario_id = payload.involucrado_usuario_id !== undefined ? payload.involucrado_usuario_id : h.involucrado_usuario_id;
       if (payload.datos_tecnicos_json !== undefined) {
-        patch.datos_tecnicos_json = typeof payload.datos_tecnicos_json === 'string'
-          ? payload.datos_tecnicos_json
-          : JSON.stringify(payload.datos_tecnicos_json);
+        var tecObj = typeof payload.datos_tecnicos_json === 'string'
+          ? JSON.parse(payload.datos_tecnicos_json || '{}')
+          : (payload.datos_tecnicos_json || {});
+        patch.datos_tecnicos_json = JSON.stringify({
+          calibre: clipText_(tecObj.calibre || '', 60),
+          longitud: clipText_(tecObj.longitud || '', 60),
+          peso: clipText_(tecObj.peso || '', 60),
+          maquinaria: clipText_(tecObj.maquinaria || '', 120)
+        });
       }
 
       if (payload.correccion && payload.correccion.descripcion) {
         repoInsert(SHEETS.SNC_CORRECCIONES, {
           id: generateId('COR'),
           hallazgo_id: h.id,
-          tipo_correccion: payload.correccion.tipo_correccion || 'OTRA',
-          descripcion: payload.correccion.descripcion,
+          tipo_correccion: clipText_(payload.correccion.tipo_correccion || 'OTRA', 40),
+          descripcion: clipText_(payload.correccion.descripcion, 1000),
           autorizado_por_id: payload.correccion.autorizado_por_id || user.id,
           responsable_id: payload.correccion.responsable_id || user.id,
           fecha_ejecucion: payload.correccion.fecha_ejecucion || now.substring(0, 10)
@@ -304,70 +434,90 @@ function sncExecuteAction(user, payload) {
         patch.estado_actual = ESTADOS.ACTIVA;
         evento = 'CAMBIO_FASE';
       }
-    } else if (action === 'AGREGAR_ANALISIS') {
-      if (!payload.metodo || !payload.causa_raiz) throw new Error('Indica método y causa raíz.');
-      repoInsert(SHEETS.SNC_ANALISIS, {
-        id: generateId('ANA'),
-        hallazgo_id: h.id,
-        metodo: payload.metodo,
-        responsable_id: user.id,
-        causa_raiz: payload.causa_raiz,
-        detalle_json: payload.detalle_json || '',
-        fecha_analisis: now.substring(0, 10)
-      });
-    } else if (action === 'AGREGAR_PLAN') {
-      if (!payload.actividad_descripcion) throw new Error('Describe la actividad del plan de acción.');
-      var planId = generateId('PLN');
-      var prefix = h.tipo_hallazgo === 'OPORTUNIDAD_MEJORA' ? 'AM' : 'AC';
-      repoInsert(SHEETS.SNC_PLANES, {
-        id: planId,
-        hallazgo_id: h.id,
-        consecutivo: prefix + '-' + h.consecutivo,
-        tipo: h.tipo_hallazgo === 'OPORTUNIDAD_MEJORA' ? 'MEJORA' : 'CORRECTIVA',
-        responsable_id: payload.responsable_id || user.id,
-        estado: 'ACTIVO'
-      });
-      repoInsert(SHEETS.SNC_ACTIVIDADES, {
-        id: generateId('ACT'),
-        plan_id: planId,
-        descripcion: payload.actividad_descripcion,
-        responsable_id: payload.responsable_id || user.id,
-        fecha_limite: payload.fecha_limite || '',
-        fecha_real: '',
-        estado: 'PENDIENTE',
-        resultado_seguimiento: ''
-      });
-    } else if (action === 'AGREGAR_COSTO') {
-      if (!payload.categoria || payload.valor === undefined) throw new Error('Indica categoría y valor del costo.');
-      repoInsert(SHEETS.SNC_COSTOS, {
-        id: generateId('CST'),
-        hallazgo_id: h.id,
-        categoria: payload.categoria,
-        descripcion: payload.descripcion || '',
-        valor: Number(payload.valor) || 0,
-        fecha: now.substring(0, 10)
-      });
-    } else if (action === 'AVANZAR_REVISION') {
-      if (h.tipo_hallazgo === 'OPORTUNIDAD_MEJORA') {
-        if (!payload.beneficios_oportunidad && !h.beneficios_oportunidad) {
-          throw new Error('Registra los beneficios de la oportunidad antes de enviar a Revisión.');
-        }
-        if (payload.beneficios_oportunidad) patch.beneficios_oportunidad = payload.beneficios_oportunidad;
-      } else {
-        var existingAna = repoGetAll(SHEETS.SNC_ANALISIS).filter(function(a) { return a.hallazgo_id === h.id; });
-        if (existingAna.length === 0) throw new Error('Registra al menos un análisis de causa raíz antes de enviar a Revisión.');
+    } else if (action === 'AGREGAR_ANALISIS' || action === 'AGREGAR_PLAN' || action === 'AGREGAR_COSTO' || action === 'AVANZAR_REVISION') {
+      if (h.fase_actual !== FASES.ANALISIS || h.estado_actual !== ESTADOS.ACTIVA) {
+        throw new Error('Esta acción solo está permitida cuando el expediente está activo en fase de Análisis.');
       }
-      patch.fase_actual = FASES.REVISION;
-      patch.estado_actual = ESTADOS.ACTIVA;
-      evento = 'CAMBIO_FASE';
+      if (!canOperateHallazgo_(user, h)) {
+        throw new Error('Solo el responsable asignado, el Coordinador del área o Gerencia pueden modificar el Análisis.');
+      }
+
+      if (action === 'AGREGAR_ANALISIS') {
+        if (!payload.metodo || !payload.causa_raiz) throw new Error('Indica método y causa raíz.');
+        repoInsert(SHEETS.SNC_ANALISIS, {
+          id: generateId('ANA'),
+          hallazgo_id: h.id,
+          metodo: clipText_(payload.metodo, 100),
+          responsable_id: user.id,
+          causa_raiz: clipText_(payload.causa_raiz, 2000),
+          detalle_json: clipText_(payload.detalle_json || '', 2000),
+          fecha_analisis: now.substring(0, 10)
+        });
+      } else if (action === 'AGREGAR_PLAN') {
+        if (!payload.actividad_descripcion) throw new Error('Describe la actividad del plan de acción.');
+        var planResp = payload.responsable_id || user.id;
+        assertUserInEmpresa_(user.empresa_id, planResp, 'Responsable de actividad');
+        var planId = generateId('PLN');
+        var prefix = h.tipo_hallazgo === 'OPORTUNIDAD_MEJORA' ? 'AM' : 'AC';
+        repoInsert(SHEETS.SNC_PLANES, {
+          id: planId,
+          hallazgo_id: h.id,
+          consecutivo: prefix + '-' + h.consecutivo,
+          tipo: h.tipo_hallazgo === 'OPORTUNIDAD_MEJORA' ? 'MEJORA' : 'CORRECTIVA',
+          responsable_id: planResp,
+          estado: 'ACTIVO'
+        });
+        repoInsert(SHEETS.SNC_ACTIVIDADES, {
+          id: generateId('ACT'),
+          plan_id: planId,
+          descripcion: clipText_(payload.actividad_descripcion, 1000),
+          responsable_id: planResp,
+          fecha_limite: payload.fecha_limite || '',
+          fecha_real: '',
+          estado: 'PENDIENTE',
+          resultado_seguimiento: ''
+        });
+      } else if (action === 'AGREGAR_COSTO') {
+        var valNum = Number(payload.valor);
+        if (!payload.categoria || !isFinite(valNum) || valNum <= 0) {
+          throw new Error('Indica una categoría válida y un valor numérico mayor a cero.');
+        }
+        repoInsert(SHEETS.SNC_COSTOS, {
+          id: generateId('CST'),
+          hallazgo_id: h.id,
+          categoria: clipText_(payload.categoria, 100),
+          descripcion: clipText_(payload.descripcion || '', 500),
+          valor: valNum,
+          fecha: now.substring(0, 10)
+        });
+      } else if (action === 'AVANZAR_REVISION') {
+        if (h.tipo_hallazgo === 'OPORTUNIDAD_MEJORA') {
+          if (!payload.beneficios_oportunidad && !h.beneficios_oportunidad) {
+            throw new Error('Registra los beneficios de la oportunidad antes de enviar a Revisión.');
+          }
+          if (payload.beneficios_oportunidad) patch.beneficios_oportunidad = clipText_(payload.beneficios_oportunidad, 2000);
+        } else {
+          var existingAna = repoGetAll(SHEETS.SNC_ANALISIS).filter(function(a) { return a.hallazgo_id === h.id; });
+          if (existingAna.length === 0) throw new Error('Registra al menos un análisis de causa raíz antes de enviar a Revisión.');
+        }
+        patch.fase_actual = FASES.REVISION;
+        patch.estado_actual = ESTADOS.ACTIVA;
+        evento = 'CAMBIO_FASE';
+      }
     } else if (action === 'PAUSAR') {
-      if (user.rol !== ROLES.GERENCIA && user.rol !== ROLES.COORDINADOR && user.rol !== ROLES.ADMIN) {
-        throw new Error('Solo Gerencia o Coordinadores pueden pausar una NC.');
+      if (user.rol !== ROLES.GERENCIA && !isCoordOfHallazgo_(user, h)) {
+        throw new Error('Solo Gerencia o el Coordinador del área pueden pausar esta NC.');
+      }
+      if (h.estado_actual !== ESTADOS.ACTIVA || (h.fase_actual !== FASES.DESARROLLO && h.fase_actual !== FASES.ANALISIS)) {
+        throw new Error('Solo se pueden pausar expedientes activos en Desarrollo o Análisis.');
       }
       if (!motivo) throw new Error('Debes indicar el motivo de la pausa.');
       patch.estado_actual = ESTADOS.PAUSADA;
       evento = 'PAUSA';
     } else if (action === 'REANUDAR') {
+      if (user.rol !== ROLES.GERENCIA && !isCoordOfHallazgo_(user, h)) {
+        throw new Error('Solo Gerencia o el Coordinador del área pueden reanudar esta NC.');
+      }
       if (h.estado_actual !== ESTADOS.PAUSADA) throw new Error('El hallazgo no está pausado.');
       var hist = repoGetByEmpresa(SHEETS.HISTORIAL, user.empresa_id).filter(function(x) {
         return x.modulo === 'SNC' && x.entidad_id === h.id && x.evento === 'PAUSA';
@@ -382,32 +532,41 @@ function sncExecuteAction(user, payload) {
       patch.estado_actual = ESTADOS.ACTIVA;
       evento = 'REANUDACION';
     } else if (action === 'DEVOLVER') {
-      if (user.rol !== ROLES.GERENCIA && user.rol !== ROLES.COORDINADOR && user.rol !== ROLES.ADMIN) {
-        throw new Error('Solo Gerencia o Coordinadores pueden devolver un hallazgo.');
+      if (user.rol !== ROLES.GERENCIA && !isCoordOfHallazgo_(user, h)) {
+        throw new Error('Solo Gerencia o el Coordinador del área pueden devolver un hallazgo.');
       }
-      if (!motivo || !payload.fase_destino) throw new Error('Indica la fase destino y el motivo de devolución.');
+      var validReturnTargets = h.fase_actual === FASES.REVISION ? [FASES.DESARROLLO, FASES.ANALISIS]
+        : (h.fase_actual === FASES.ANALISIS ? [FASES.DESARROLLO] : []);
+      if (!motivo || validReturnTargets.indexOf(payload.fase_destino) === -1) {
+        throw new Error('Indica una fase destino válida (' + validReturnTargets.join(' o ') + ') y el motivo.');
+      }
       patch.fase_actual = payload.fase_destino;
       patch.estado_actual = ESTADOS.ACTIVA;
       evento = 'DEVOLUCION';
     } else if (action === 'APROBAR_CIERRE') {
-      if (user.rol !== ROLES.GERENCIA && user.rol !== ROLES.ADMIN) {
+      if (user.rol !== ROLES.GERENCIA) {
         throw new Error('Solo Gerencia puede aprobar el cierre definitivo.');
       }
-      if (!payload.resultado_cierre) throw new Error('Selecciona el resultado de eficacia del cierre.');
+      if (h.fase_actual !== FASES.REVISION || h.estado_actual !== ESTADOS.ACTIVA) {
+        throw new Error('El hallazgo debe estar activo en fase de Revisión para aprobar su cierre.');
+      }
+      if (ALLOWED_RESULTADOS_CIERRE.indexOf(payload.resultado_cierre) === -1) {
+        throw new Error('Resultado de eficacia de cierre no válido.');
+      }
       patch.resultado_cierre = payload.resultado_cierre;
       patch.fase_actual = FASES.FINALIZACION;
       patch.estado_actual = ESTADOS.CERRADA;
       patch.fecha_cierre = now;
       evento = 'CIERRE';
     } else if (action === 'ANULAR') {
-      if (user.rol !== ROLES.GERENCIA && user.rol !== ROLES.ADMIN && h.solicitante_id !== user.id) {
+      if (user.rol !== ROLES.GERENCIA && h.solicitante_id !== user.id) {
         throw new Error('Solo Gerencia o el solicitante original pueden anular esta NC.');
       }
       if (!motivo) throw new Error('Debes indicar el motivo de anulación.');
       patch.estado_actual = ESTADOS.ANULADA;
       evento = 'ANULACION';
     } else {
-      throw new Error('Acción no reconocida: ' + action);
+      throw new Error('Acción no reconocida.');
     }
 
     var updated = repoUpdateById(SHEETS.SNC_HALLAZGOS, h.id, patch, user.empresa_id);

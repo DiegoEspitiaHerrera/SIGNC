@@ -8,43 +8,50 @@
   <?!= include('frontend/Styles'); ?>
 </head>
 <body class="min-h-screen flex flex-col">
+  <a href="#mainContent" class="skip-link">Saltar al contenido principal</a>
 
   <!-- Overlay de carga -->
-  <div id="loadingOverlay" class="hidden fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-50 flex items-center justify-center">
+  <div id="loadingOverlay" role="status" aria-live="polite" class="hidden fixed inset-0 bg-slate-950/50 backdrop-blur-sm z-50 items-center justify-center">
     <div class="bg-white rounded-2xl px-6 py-5 shadow-2xl flex flex-col items-center gap-3">
-      <div class="spinner spinner-dark"></div>
+      <div class="spinner spinner-dark" aria-hidden="true"></div>
       <p class="text-xs font-semibold uppercase tracking-wider text-slate-600">Sincronizando SIGNC...</p>
     </div>
   </div>
 
-  <!-- Vista Login Propio (Diseño Industrial) -->
+  <!-- Vista Login Propio -->
   <main id="loginView" class="flex-1 bg-industrial-grid flex items-center justify-center p-4">
-    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200/80 overflow-hidden">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
       <div class="h-1.5 bg-gradient-to-r from-amber-500 via-amber-600 to-slate-900"></div>
       <div class="p-6 md:p-8">
         <div class="flex items-center gap-3 mb-6">
-          <div class="w-11 h-11 rounded-xl bg-slate-900 text-amber-400 flex items-center justify-center font-extrabold text-lg border border-slate-700 shadow-inner">
+          <div class="w-11 h-11 rounded-xl bg-slate-900 text-amber-400 flex items-center justify-center font-extrabold text-lg border border-slate-700 shadow-inner" aria-hidden="true">
             SQ
           </div>
           <div>
-            <h1 class="text-xl font-extrabold tracking-tight text-slate-900">SIGNC <span class="text-amber-600 font-mono-code text-xs align-middle ml-1">v1.0</span></h1>
-            <p class="text-xs text-slate-500">Sistema Integral de Gestión de Calidad</p>
+            <h1 class="text-xl font-extrabold tracking-tight text-slate-900">SIGNC <span class="text-amber-700 font-mono-code text-xs align-middle ml-1">v1.0</span></h1>
+            <p class="text-xs text-slate-600">Sistema Integral de Gestión de Calidad</p>
           </div>
         </div>
 
-        <form onsubmit="handleLoginSubmit(event)" class="space-y-4">
+        <form id="loginForm" class="space-y-4">
           <div>
-            <label for="loginUsuario" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Usuario</label>
-            <input id="loginUsuario" type="text" required autocomplete="username" placeholder="ej. gerencia / coord.prod"
-              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none text-sm transition" />
+            <label for="loginUsuario" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">Usuario</label>
+            <input id="loginUsuario" name="usuario" type="text" required autocomplete="username" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="ej. gerencia / coord.prod"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-amber-500 focus:border-amber-500 text-sm transition" />
           </div>
           <div>
-            <label for="loginPassword" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Contraseña</label>
-            <input id="loginPassword" type="password" required autocomplete="current-password" placeholder="••••••••"
-              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-amber-500 focus:border-amber-500 outline-none text-sm transition" />
+            <label for="loginPassword" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">Contraseña</label>
+            <div class="relative">
+              <input id="loginPassword" name="password" type="password" required autocomplete="current-password" placeholder="••••••••"
+                class="w-full px-3.5 py-2.5 pr-20 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:ring-2 focus:ring-amber-500 focus:border-amber-500 text-sm transition" />
+              <button type="button" id="togglePwdBtn" aria-pressed="false" aria-controls="loginPassword"
+                class="absolute right-2 top-1/2 -translate-y-1/2 px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-200">
+                Mostrar
+              </button>
+            </div>
           </div>
 
-          <div id="loginError" class="hidden text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-xl p-3"></div>
+          <div id="loginError" role="alert" class="hidden text-xs font-medium text-rose-800 bg-rose-50 border border-rose-200 rounded-xl p-3"></div>
 
           <button id="loginBtn" type="submit"
             class="w-full py-3 px-4 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-xl text-sm transition flex items-center justify-center shadow-sm">
@@ -57,52 +64,49 @@
 
   <!-- App Shell -->
   <div id="appShell" class="hidden min-h-screen flex flex-col md:flex-row">
-    <!-- Sidebar Oscuro Desktop/Tablet -->
     <aside class="hidden md:flex md:w-64 bg-slate-900 text-slate-300 flex-col shrink-0">
       <div class="p-5 border-b border-slate-800 flex items-center gap-3">
-        <div class="w-9 h-9 rounded-lg bg-amber-500 text-slate-950 font-extrabold flex items-center justify-center text-sm">SQ</div>
+        <div class="w-9 h-9 rounded-lg bg-amber-500 text-slate-950 font-extrabold flex items-center justify-center text-sm" aria-hidden="true">SQ</div>
         <div class="min-w-0">
           <span class="font-bold text-white block leading-tight tracking-tight">SIGNC</span>
-          <span id="sidebarEmpresa" class="text-[11px] text-slate-400 truncate block"></span>
+          <span id="sidebarEmpresa" class="text-[11px] text-slate-300 truncate block"></span>
         </div>
       </div>
 
-      <!-- Menú para Usuarios de Empresa -->
-      <nav id="navEmpresa" class="flex-1 p-3 space-y-1">
-        <button data-nav="dashboard" onclick="navigateTo('dashboard')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+      <nav id="navEmpresa" aria-label="Navegación principal empresa" class="flex-1 p-3 space-y-1">
+        <button type="button" data-nav="dashboard" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+          <svg aria-hidden="true" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
           <span>Panel Principal</span>
         </button>
-        <button data-nav="snc" onclick="navigateTo('snc')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+        <button type="button" data-nav="snc" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+          <svg aria-hidden="true" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
           <span>No Conformidades</span>
         </button>
-        <button data-nav="auditorias" onclick="navigateTo('auditorias')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+        <button type="button" data-nav="auditorias" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+          <svg aria-hidden="true" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
           <span>Auditorías 5S</span>
         </button>
-        <button data-nav="futuros" onclick="navigateTo('futuros')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+        <button type="button" data-nav="futuros" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+          <svg aria-hidden="true" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
           <span>Mapa de Módulos</span>
         </button>
       </nav>
 
-      <!-- Menú Exclusivo Admin Global -->
-      <nav id="navGlobalAdmin" class="hidden flex-1 p-3 space-y-1">
-        <button data-nav="admin-console" onclick="navigateTo('admin-console')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+      <nav id="navGlobalAdmin" aria-label="Navegación plataforma global" class="hidden flex-1 p-3 space-y-1">
+        <button type="button" data-nav="admin-console" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+          <svg aria-hidden="true" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
           <span>Consola Global</span>
         </button>
-        <button data-nav="admin-empresas" onclick="navigateTo('admin-empresas')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+        <button type="button" data-nav="admin-empresas" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+          <svg aria-hidden="true" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
           <span>Empresas y Estructura</span>
         </button>
-        <button data-nav="admin-catalogos" onclick="navigateTo('admin-catalogos')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>
+        <button type="button" data-nav="admin-catalogos" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+          <svg aria-hidden="true" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>
           <span>Catálogos Globales</span>
         </button>
-        <button data-nav="admin-salud" onclick="navigateTo('admin-salud')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2m-2-4h.01M17 16h.01"/></svg>
+        <button type="button" data-nav="admin-salud" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+          <svg aria-hidden="true" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2m-2-4h.01M17 16h.01"/></svg>
           <span>Salud BD y Logs</span>
         </button>
       </nav>
@@ -111,57 +115,56 @@
         <div class="flex items-center justify-between gap-2">
           <div class="min-w-0">
             <p id="sidebarUserName" class="text-xs font-semibold text-white truncate"></p>
-            <span id="sidebarUserRol" class="inline-block mt-0.5 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500/20 text-amber-400"></span>
+            <span id="sidebarUserRol" class="inline-block mt-0.5 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500/20 text-amber-300"></span>
           </div>
-          <button onclick="handleLogout()" title="Cerrar sesión" class="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+          <button type="button" data-action="logout" aria-label="Cerrar sesión" class="p-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition">
+            <svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
           </button>
         </div>
       </div>
     </aside>
 
-    <!-- Contenido Principal -->
     <div class="flex-1 flex flex-col min-w-0">
-      <!-- Header Móvil -->
       <header class="md:hidden bg-slate-900 text-white px-4 py-3 flex items-center justify-between sticky top-0 z-30">
         <div class="flex items-center gap-2.5">
-          <div class="w-8 h-8 rounded-lg bg-amber-500 text-slate-950 font-extrabold flex items-center justify-center text-xs">SQ</div>
+          <div class="w-8 h-8 rounded-lg bg-amber-500 text-slate-950 font-extrabold flex items-center justify-center text-xs" aria-hidden="true">SQ</div>
           <div>
             <span class="font-bold text-sm block leading-none">SIGNC</span>
-            <span id="mobileEmpresa" class="text-[11px] text-slate-400"></span>
+            <span id="mobileEmpresa" class="text-[11px] text-slate-300"></span>
           </div>
         </div>
         <div class="flex items-center gap-2">
-          <span id="mobileUserRol" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-amber-500/20 text-amber-400"></span>
-          <button onclick="handleLogout()" class="text-xs text-slate-300 hover:text-white px-2 py-1 rounded border border-slate-700">Salir</button>
+          <span id="mobileUserRol" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-amber-500/20 text-amber-300"></span>
+          <button type="button" data-action="logout" class="text-xs text-slate-200 hover:text-white px-2.5 py-1.5 rounded border border-slate-700">Salir</button>
         </div>
       </header>
 
-      <section id="mainContent" class="flex-1 p-4 md:p-7 pb-24 md:pb-8 max-w-7xl w-full mx-auto"></section>
+      <main id="mainContent" tabindex="-1" class="flex-1 p-4 md:p-7 pb-24 md:pb-8 max-w-7xl w-full mx-auto"></main>
     </div>
 
-    <!-- Navegación Inferior Móvil -->
-    <nav id="mobileNavEmpresa" class="md:hidden fixed bottom-0 inset-x-0 bg-slate-900 text-slate-400 border-t border-slate-800 grid grid-cols-4 gap-1 p-1.5 z-30">
-      <button data-nav="dashboard" onclick="navigateTo('dashboard')" class="nav-btn-mobile py-2 rounded-lg text-[11px] font-medium text-center">Inicio</button>
-      <button data-nav="snc" onclick="navigateTo('snc')" class="nav-btn-mobile py-2 rounded-lg text-[11px] font-medium text-center">SNC / OM</button>
-      <button data-nav="auditorias" onclick="navigateTo('auditorias')" class="nav-btn-mobile py-2 rounded-lg text-[11px] font-medium text-center">5S</button>
-      <button data-nav="futuros" onclick="navigateTo('futuros')" class="nav-btn-mobile py-2 rounded-lg text-[11px] font-medium text-center">Olas</button>
+    <nav id="mobileNavEmpresa" aria-label="Navegación móvil empresa" class="md:hidden fixed bottom-0 inset-x-0 bg-slate-900 text-slate-300 border-t border-slate-800 grid grid-cols-4 gap-1 p-1.5 z-30 mobile-safe-bottom">
+      <button type="button" data-nav="dashboard" class="nav-btn-mobile py-2 rounded-lg text-[11px] font-medium text-center">Inicio</button>
+      <button type="button" data-nav="snc" class="nav-btn-mobile py-2 rounded-lg text-[11px] font-medium text-center">SNC / OM</button>
+      <button type="button" data-nav="auditorias" class="nav-btn-mobile py-2 rounded-lg text-[11px] font-medium text-center">5S</button>
+      <button type="button" data-nav="futuros" class="nav-btn-mobile py-2 rounded-lg text-[11px] font-medium text-center">Olas</button>
     </nav>
-    <nav id="mobileNavGlobalAdmin" class="hidden md:hidden fixed bottom-0 inset-x-0 bg-slate-900 text-slate-400 border-t border-slate-800 grid grid-cols-4 gap-1 p-1.5 z-30">
-      <button data-nav="admin-console" onclick="navigateTo('admin-console')" class="nav-btn-mobile py-2 rounded-lg text-[11px] font-medium text-center">Consola</button>
-      <button data-nav="admin-empresas" onclick="navigateTo('admin-empresas')" class="nav-btn-mobile py-2 rounded-lg text-[11px] font-medium text-center">Empresas</button>
-      <button data-nav="admin-catalogos" onclick="navigateTo('admin-catalogos')" class="nav-btn-mobile py-2 rounded-lg text-[11px] font-medium text-center">Catálogos</button>
-      <button data-nav="admin-salud" onclick="navigateTo('admin-salud')" class="nav-btn-mobile py-2 rounded-lg text-[11px] font-medium text-center">Salud</button>
+    <nav id="mobileNavGlobalAdmin" aria-label="Navegación móvil plataforma" class="hidden md:hidden fixed bottom-0 inset-x-0 bg-slate-900 text-slate-300 border-t border-slate-800 grid grid-cols-4 gap-1 p-1.5 z-30 mobile-safe-bottom">
+      <button type="button" data-nav="admin-console" class="nav-btn-mobile py-2 rounded-lg text-[11px] font-medium text-center">Consola</button>
+      <button type="button" data-nav="admin-empresas" class="nav-btn-mobile py-2 rounded-lg text-[11px] font-medium text-center">Empresas</button>
+      <button type="button" data-nav="admin-catalogos" class="nav-btn-mobile py-2 rounded-lg text-[11px] font-medium text-center">Catálogos</button>
+      <button type="button" data-nav="admin-salud" class="nav-btn-mobile py-2 rounded-lg text-[11px] font-medium text-center">Salud</button>
     </nav>
   </div>
 
-  <!-- Contenedor Modal Reutilizable -->
-  <div id="modalRoot" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-40 flex items-center justify-center p-4 overflow-y-auto">
-    <div id="modalCard" class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl overflow-hidden my-auto"></div>
-  </div>
+  <!-- Diálogo Modal Nativo -->
+  <dialog id="modalRoot" closedby="any" aria-labelledby="modalTitle"
+    class="app-dialog p-0 rounded-2xl shadow-2xl border border-slate-200 w-[calc(100%-2rem)] max-w-2xl overflow-y-auto bg-white m-auto"></dialog>
 
-  <div id="toastBox" class="hidden"></div>
+  <!-- Notificaciones -->
+  <div id="toastRegion" popover="manual" role="region" aria-label="Notificaciones" class="fixed bottom-20 md:bottom-6 right-4 left-4 sm:left-auto z-50 flex-col gap-2 sm:w-96 pointer-events-none"></div>
+  <div id="ariaLiveRegion" aria-live="polite" aria-atomic="true" class="visually-hidden"></div>
 
+  <?!= include('frontend/CoreJs'); ?>
   <?!= include('frontend/SncView'); ?>
   <?!= include('frontend/AuditView'); ?>
   <?!= include('frontend/AdminView'); ?>

@@ -89,12 +89,31 @@ function okResponse(data) {
 }
 
 /**
+ * Error de negocio controlado (mensaje seguro para mostrar al usuario).
+ */
+function DomainError(message) {
+  var err = new Error(message);
+  err.isDomainError = true;
+  return err;
+}
+
+/**
  * Respuesta estándar de error para llamadas RPC del frontend.
+ * No expone trazas ni detalles internos en excepciones no controladas.
  * @param {Error|string} err
  * @return {{ok: boolean, error: string}}
  */
 function errorResponse(err) {
-  var msg = (err && err.message) ? err.message : String(err || 'Error interno inesperado.');
   console.error('SIGNC_ERROR:', err);
-  return { ok: false, error: msg };
+  if (typeof err === 'string') {
+    return { ok: false, error: err };
+  }
+  if (err && err.message && (err.isDomainError || err.name === 'Error')) {
+    var msg = String(err.message);
+    // Filtrar errores internos de plataforma (DriveApp/SpreadsheetApp/TypeError/ReferenceError)
+    if (msg.indexOf('Exception:') === -1 && msg.indexOf('TypeError') === -1 && msg.indexOf('ReferenceError') === -1) {
+      return { ok: false, error: msg };
+    }
+  }
+  return { ok: false, error: 'Ocurrió un error interno al procesar la solicitud.' };
 }

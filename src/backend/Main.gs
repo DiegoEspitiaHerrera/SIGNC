@@ -2,32 +2,40 @@
  * Punto de entrada de la Web App (doGet) y endpoints RPC expuestos a google.script.run.
  */
 
+var ALLOWED_INCLUDES = [
+  'frontend/Styles',
+  'frontend/CoreJs',
+  'frontend/SncView',
+  'frontend/AuditView',
+  'frontend/AdminView',
+  'frontend/AppJs'
+];
+
 /**
- * Sirve la interfaz principal HTML5 responsiva.
+ * Sirve la interfaz principal HTML5 responsiva con protección nativa contra clickjacking.
  * @return {GoogleAppsScript.HTML.HtmlOutput}
  */
 function doGet() {
   var template = HtmlService.createTemplateFromFile('frontend/Index');
   return template.evaluate()
     .setTitle('SIGNC — Control de Calidad')
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1.0')
-    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1.0');
 }
 
 /**
- * Incluye parciales HTML (CSS / JS / componentes).
+ * Incluye parciales HTML permitidos (CSS / JS / componentes).
  * @param {string} filename
  * @return {string}
  */
 function include(filename) {
+  if (ALLOWED_INCLUDES.indexOf(filename) === -1) {
+    throw new Error('Plantilla no permitida.');
+  }
   return HtmlService.createHtmlOutputFromFile(filename).getContent();
 }
 
 /**
  * Endpoint RPC: Login propio.
- * @param {string} usuario
- * @param {string} password
- * @return {Object}
  */
 function apiLogin(usuario, password) {
   try {
@@ -39,8 +47,6 @@ function apiLogin(usuario, password) {
 
 /**
  * Endpoint RPC: Cierre de sesión.
- * @param {string} token
- * @return {Object}
  */
 function apiLogout(token) {
   try {
@@ -52,9 +58,6 @@ function apiLogout(token) {
 
 /**
  * Endpoint RPC: Carga inicial agrupada (minimiza llamadas google.script.run).
- * Retorna datos del usuario en sesión, catálogos, áreas, procesos y usuarios de la misma empresa.
- * @param {string} token
- * @return {Object}
  */
 function apiGetBootstrap(token) {
   try {
@@ -95,13 +98,11 @@ function apiGetBootstrap(token) {
 }
 
 /**
- * Endpoint RPC: Dashboard y lista de SNC visibles según rol.
- * @param {string} token
- * @return {Object}
+ * Endpoint RPC: Dashboard y lista de SNC visibles según rol (solo empresa).
  */
 function apiGetSncDashboard(token) {
   try {
-    var user = requireSession(token);
+    var user = requireTenantSession(token);
     return okResponse(sncGetDashboardData(user));
   } catch (err) {
     return errorResponse(err);
@@ -109,14 +110,11 @@ function apiGetSncDashboard(token) {
 }
 
 /**
- * Endpoint RPC: Expediente completo de una NC/OM.
- * @param {string} token
- * @param {string} hallazgoId
- * @return {Object}
+ * Endpoint RPC: Expediente completo de una NC/OM (solo empresa).
  */
 function apiGetSncDetail(token, hallazgoId) {
   try {
-    var user = requireSession(token);
+    var user = requireTenantSession(token);
     return okResponse(sncGetDetail(user, hallazgoId));
   } catch (err) {
     return errorResponse(err);
@@ -124,14 +122,11 @@ function apiGetSncDetail(token, hallazgoId) {
 }
 
 /**
- * Endpoint RPC: Crear nueva solicitud de NC/OM.
- * @param {string} token
- * @param {Object} payload
- * @return {Object}
+ * Endpoint RPC: Crear nueva solicitud de NC/OM (solo empresa).
  */
 function apiCreateSnc(token, payload) {
   try {
-    var user = requireSession(token);
+    var user = requireTenantSession(token);
     return okResponse(sncCreate(user, payload));
   } catch (err) {
     return errorResponse(err);
@@ -139,14 +134,11 @@ function apiCreateSnc(token, payload) {
 }
 
 /**
- * Endpoint RPC: Ejecutar transición o acción sobre una NC/OM.
- * @param {string} token
- * @param {Object} payload
- * @return {Object}
+ * Endpoint RPC: Ejecutar transición o acción sobre una NC/OM (solo empresa).
  */
 function apiSncAction(token, payload) {
   try {
-    var user = requireSession(token);
+    var user = requireTenantSession(token);
     return okResponse(sncExecuteAction(user, payload));
   } catch (err) {
     return errorResponse(err);
@@ -154,14 +146,11 @@ function apiSncAction(token, payload) {
 }
 
 /**
- * Endpoint RPC: Subir evidencia en base64 a Google Drive.
- * @param {string} token
- * @param {Object} payload
- * @return {Object}
+ * Endpoint RPC: Subir evidencia en base64 a Google Drive (solo empresa).
  */
 function apiUploadEvidence(token, payload) {
   try {
-    var user = requireSession(token);
+    var user = requireTenantSession(token);
     return okResponse(driveUploadEvidence(user, payload));
   } catch (err) {
     return errorResponse(err);
@@ -169,11 +158,11 @@ function apiUploadEvidence(token, payload) {
 }
 
 /**
- * Endpoint RPC: Dashboard del Módulo 2 (Auditorías 5S).
+ * Endpoint RPC: Dashboard del Módulo 2 (Auditorías 5S, solo empresa).
  */
 function apiGetAuditDashboard(token) {
   try {
-    var user = requireSession(token);
+    var user = requireTenantSession(token);
     return okResponse(audGetDashboardData(user));
   } catch (err) {
     return errorResponse(err);
@@ -181,11 +170,11 @@ function apiGetAuditDashboard(token) {
 }
 
 /**
- * Endpoint RPC: Crear nueva auditoría 5S.
+ * Endpoint RPC: Crear nueva auditoría 5S (solo empresa).
  */
 function apiCreateAudit(token, payload) {
   try {
-    var user = requireSession(token);
+    var user = requireTenantSession(token);
     return okResponse(audCreate(user, payload));
   } catch (err) {
     return errorResponse(err);
@@ -193,11 +182,11 @@ function apiCreateAudit(token, payload) {
 }
 
 /**
- * Endpoint RPC: Obtener detalle de auditoría y criterios.
+ * Endpoint RPC: Obtener detalle de auditoría y criterios (solo empresa).
  */
 function apiGetAuditDetail(token, auditoriaId) {
   try {
-    var user = requireSession(token);
+    var user = requireTenantSession(token);
     return okResponse(audGetDetail(user, auditoriaId));
   } catch (err) {
     return errorResponse(err);
@@ -205,11 +194,11 @@ function apiGetAuditDetail(token, auditoriaId) {
 }
 
 /**
- * Endpoint RPC: Finalizar auditoría 5S y generar NC si aplica.
+ * Endpoint RPC: Finalizar auditoría 5S y generar NC si aplica (solo empresa).
  */
 function apiFinalizeAudit(token, payload) {
   try {
-    var user = requireSession(token);
+    var user = requireTenantSession(token);
     return okResponse(audFinalize(user, payload));
   } catch (err) {
     return errorResponse(err);
@@ -217,11 +206,11 @@ function apiFinalizeAudit(token, payload) {
 }
 
 /**
- * Endpoint RPC: KPIs consolidados de Calidad.
+ * Endpoint RPC: KPIs consolidados de Calidad (solo empresa).
  */
 function apiGetKpis(token) {
   try {
-    var user = requireSession(token);
+    var user = requireTenantSession(token);
     return okResponse(kpiGetSummary(user));
   } catch (err) {
     return errorResponse(err);

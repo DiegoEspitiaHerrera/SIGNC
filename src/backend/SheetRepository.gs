@@ -1,7 +1,24 @@
 /**
  * Capa de repositorio desacoplada sobre Google Sheets.
- * Todas las lecturas y escrituras se realizan en lote (getValues / setValues).
+ * Todas las lecturas y escrituras se realizan en lote (getValues / setValues),
+ * serializan Date a ISO y neutralizan Formula Injection (CWE-1236).
  */
+
+/**
+ * Neutraliza fórmulas en cadenas antes de escribir en Google Sheets.
+ * @param {*} val
+ * @return {*}
+ */
+function sanitizeSheetCellValue_(val) {
+  if (val === undefined || val === null) return '';
+  if (typeof val === 'string') {
+    var first = val.charAt(0);
+    if (first === '=' || first === '+' || first === '-' || first === '@' || first === '\t' || first === '\r') {
+      return "'" + val;
+    }
+  }
+  return val;
+}
 
 /**
  * Ejecuta una función crítica bajo ScriptLock para evitar colisiones de consecutivos o estado.
@@ -78,6 +95,9 @@ function repoGetAll(sheetName) {
  * @return {Array<Object>}
  */
 function repoGetByEmpresa(sheetName, empresaId, includeGlobal) {
+  if (!empresaId) {
+    throw new Error('Contexto de empresa inválido.');
+  }
   var all = repoGetAll(sheetName);
   return all.filter(function(row) {
     if (includeGlobal && row.empresa_id === 'GLOBAL') return true;
@@ -101,7 +121,7 @@ function repoInsert(sheetName, record) {
   var headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0];
   var rowValues = headers.map(function(h) {
     var key = String(h).trim();
-    return record.hasOwnProperty(key) && record[key] !== undefined ? record[key] : '';
+    return record.hasOwnProperty(key) ? sanitizeSheetCellValue_(record[key]) : '';
   });
   var nextRow = sheet.getLastRow() + 1;
   sheet.getRange(nextRow, 1, 1, headers.length).setValues([rowValues]);
@@ -109,14 +129,16 @@ function repoInsert(sheetName, record) {
 }
 
 /**
- * Actualiza una fila por su columna 'id' (y valida empresa_id si se provee).
+ * Actualiza una fila por su columna 'id' exigiendo empresaId cuando la hoja tiene 'empresa_id'
+ * (salvo allowCrossEmpresa = true explícito desde administración global/setup).
  * @param {string} sheetName
  * @param {string} id
  * @param {Object} patch
  * @param {string=} empresaId
+ * @param {boolean=} allowCrossEmpresa
  * @return {Object}
  */
-function repoUpdateById(sheetName, id, patch, empresaId) {
+function repoUpdateById(sheetName, id, patch, empresaId, allowCrossEmpresa) {
   var ss = getDbSpreadsheet();
   var sheet = ss.getSheetByName(sheetName);
   if (!sheet) {
@@ -125,16 +147,20 @@ function repoUpdateById(sheetName, id, patch, empresaId) {
   var lastRow = sheet.getLastRow();
   var lastCol = sheet.getLastColumn();
   if (lastRow < 2) {
-    throw new Error('Registro no encontrado: ' + id);
+    throw new Error('Registro no encontrado.');
   }
   var values = sheet.getRange(1, 1, lastRow, lastCol).getValues();
   var headers = values[0].map(function(h) { return String(h).trim(); });
   var idIdx = headers.indexOf('id');
   var empIdx = headers.indexOf('empresa_id');
 
+  if (empIdx !== -1 && !allowCrossEmpresa && !empresaId) {
+    throw new Error('Contexto de empresa requerido para actualizar el registro.');
+  }
+
   for (var r = 1; r < values.length; r++) {
     if (String(values[r][idIdx]) === String(id)) {
-      if (empresaId && empIdx !== -1 && String(values[r][empIdx]) !== String(empresaId)) {
+      if (empIdx !== -1 && !allowCrossEmpresa && String(values[r][empIdx]) !== String(empresaId)) {
         throw new Error('Acceso denegado al registro fuera de tu empresa.');
       }
       var updatedObj = {};
@@ -142,7 +168,7 @@ function repoUpdateById(sheetName, id, patch, empresaId) {
         var key = headers[c];
         if (!key) continue;
         if (patch.hasOwnProperty(key) && patch[key] !== undefined) {
-          values[r][c] = patch[key];
+          values[r][c] = sanitizeSheetCellValue_(patch[key]);
         }
         var cellVal = values[r][c];
         updatedObj[key] = (cellVal instanceof Date) ? cellVal.toISOString() : cellVal;
@@ -151,7 +177,7 @@ function repoUpdateById(sheetName, id, patch, empresaId) {
       return updatedObj;
     }
   }
-  throw new Error('Registro no encontrado: ' + id);
+  throw new Error('Registro no encontrado.');
 }
 
 /**

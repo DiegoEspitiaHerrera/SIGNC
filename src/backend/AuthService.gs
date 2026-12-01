@@ -1,9 +1,12 @@
 /**
  * Servicio de autenticación propia (desacoplado de la cuenta Google del dispositivo).
- * Contraseñas almacenadas como salt:sha256_hex. Sesiones en CacheService.
+ * Contraseñas almacenadas como salt:sha256_hex. Sesiones en CacheService con bloqueo por fuerza bruta
+ * y revocación inmediata al desactivar o cambiar contraseña/rol.
  */
 
 var SESSION_TTL_SECONDS = 21600; // 6 horas
+var MAX_LOGIN_ATTEMPTS = 5;
+var LOGIN_LOCK_SECONDS = 600; // 10 minutos
 
 /**
  * Genera hash SHA-256 con salt aleatorio.
@@ -14,6 +17,23 @@ function hashPassword(plainPassword) {
   var salt = Utilities.getUuid().replace(/-/g, '').substring(0, 16);
   var digest = computeSha256Hex(salt + ':' + plainPassword);
   return salt + ':' + digest;
+}
+
+/**
+ * Comparación de cadenas en tiempo constante para evitar timing attacks.
+ * @param {string} a
+ * @param {string} b
+ * @return {boolean}
+ */
+function constantTimeEquals_(a, b) {
+  var strA = String(a || '');
+  var strB = String(b || '');
+  if (strA.length !== strB.length) return false;
+  var diff = 0;
+  for (var i = 0; i < strA.length; i++) {
+    diff |= (strA.charCodeAt(i) ^ strB.charCodeAt(i));
+  }
+  return diff === 0;
 }
 
 /**
@@ -28,7 +48,7 @@ function verifyPassword(plainPassword, storedHash) {
   var salt = parts[0];
   var expected = parts[1];
   var actual = computeSha256Hex(salt + ':' + plainPassword);
-  return actual === expected;
+  return constantTimeEquals_(actual, expected);
 }
 
 /**
@@ -45,7 +65,16 @@ function computeSha256Hex(input) {
 }
 
 /**
- * Inicia sesión validando usuario y contraseña en USR_Usuarios.
+ * Marca sesiones previas de un usuario como revocadas en caché.
+ * @param {string} userId
+ */
+function revokeUserSessions(userId) {
+  if (!userId) return;
+  CacheService.getScriptCache().put('REVOKED_AT_' + userId, String(Date.now()), SESSION_TTL_SECONDS);
+}
+
+/**
+ * Inicia sesión validando usuario y contraseña en USR_Usuarios con protección contra fuerza bruta.
  * @param {string} usuario
  * @param {string} password
  * @return {Object} { token, user }
@@ -55,6 +84,14 @@ function authLogin(usuario, password) {
     throw new Error('Debes ingresar usuario y contraseña.');
   }
   var normalizedUser = String(usuario).trim().toLowerCase();
+  var cache = CacheService.getScriptCache();
+  var lockKey = 'LOGIN_LOCK_' + normalizedUser;
+  var failKey = 'LOGIN_FAIL_' + normalizedUser;
+
+  if (cache.get(lockKey)) {
+    throw new Error('Cuenta bloqueada temporalmente por múltiples intentos fallidos. Intenta en 10 minutos.');
+  }
+
   var users = repoGetAll(SHEETS.USUARIOS);
   var found = null;
   for (var i = 0; i < users.length; i++) {
@@ -63,12 +100,21 @@ function authLogin(usuario, password) {
       break;
     }
   }
-  if (!found || found.activo === false || String(found.activo).toUpperCase() === 'FALSE') {
-    throw new Error('Usuario inválido o inactivo.');
+
+  var isActive = found && found.activo !== false && String(found.activo).toUpperCase() !== 'FALSE';
+  var passOk = found ? verifyPassword(String(password), String(found.password_hash)) : false;
+
+  if (!found || !isActive || !passOk) {
+    var fails = parseInt(cache.get(failKey) || '0', 10) + 1;
+    cache.put(failKey, String(fails), LOGIN_LOCK_SECONDS);
+    if (fails >= MAX_LOGIN_ATTEMPTS) {
+      cache.put(lockKey, '1', LOGIN_LOCK_SECONDS);
+    }
+    throw new Error('Credenciales inválidas o usuario inactivo.');
   }
-  if (!verifyPassword(String(password), String(found.password_hash))) {
-    throw new Error('Contraseña incorrecta.');
-  }
+
+  cache.remove(failKey);
+  cache.remove(lockKey);
 
   var token = Utilities.getUuid();
   var sessionUser = {
@@ -77,16 +123,16 @@ function authLogin(usuario, password) {
     area_id: found.area_id,
     nombre: found.nombre,
     usuario: found.usuario,
-    rol: found.rol
+    rol: found.rol,
+    issued_at: Date.now()
   };
 
-  CacheService.getScriptCache().put('SES_' + token, JSON.stringify(sessionUser), SESSION_TTL_SECONDS);
+  cache.put('SES_' + token, JSON.stringify(sessionUser), SESSION_TTL_SECONDS);
   return { token: token, user: sessionUser };
 }
 
 /**
- * Valida token de sesión y opcionalmente los roles permitidos.
- * Renueva el TTL de la sesión activa.
+ * Valida token de sesión, verifica revocación y roles permitidos.
  * @param {string} token
  * @param {Array<string>=} allowedRoles
  * @return {Object} sessionUser
@@ -100,13 +146,40 @@ function requireSession(token, allowedRoles) {
   if (!raw) {
     throw new Error('Tu sesión ha expirado. Por favor inicia sesión nuevamente.');
   }
-  var user = JSON.parse(raw);
+  var user;
+  try {
+    user = JSON.parse(raw);
+  } catch (_) {
+    cache.remove('SES_' + token);
+    throw new Error('Sesión inválida. Inicia sesión nuevamente.');
+  }
+
+  var revokedAt = cache.get('REVOKED_AT_' + user.id);
+  if (revokedAt && Number(user.issued_at || 0) <= Number(revokedAt)) {
+    cache.remove('SES_' + token);
+    throw new Error('Tu sesión fue revocada. Inicia sesión nuevamente.');
+  }
+
   cache.put('SES_' + token, raw, SESSION_TTL_SECONDS);
 
   if (allowedRoles && allowedRoles.length > 0) {
-    if (allowedRoles.indexOf(user.rol) === -1 && user.rol !== ROLES.ADMIN) {
+    if (allowedRoles.indexOf(user.rol) === -1) {
       throw new Error('No tienes permisos para realizar esta acción.');
     }
+  }
+  return user;
+}
+
+/**
+ * Valida sesión exclusiva para usuarios pertenecientes a una empresa (bloquea al ADMIN global).
+ * @param {string} token
+ * @param {Array<string>=} allowedRoles
+ * @return {Object} sessionUser
+ */
+function requireTenantSession(token, allowedRoles) {
+  var user = requireSession(token, allowedRoles);
+  if (user.rol === ROLES.ADMIN || user.empresa_id === 'GLOBAL' || !user.empresa_id) {
+    throw new Error('El administrador global no puede operar expedientes de una empresa.');
   }
   return user;
 }
