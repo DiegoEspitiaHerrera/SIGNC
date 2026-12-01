@@ -95,7 +95,7 @@
 
       renderShellHeader();
       document.getElementById('appShell').classList.remove('hidden');
-      navigateTo('dashboard');
+      navigateTo(AppState.user.rol === 'ADMIN' ? 'admin-console' : 'dashboard');
     } catch (err) {
       handleForceLogout();
       showToast(err.message, 'error');
@@ -123,14 +123,18 @@
 
   function renderShellHeader() {
     const u = AppState.user;
-    const empName = AppState.empresa ? AppState.empresa.nombre : '';
+    const isGlobalAdmin = u.rol === 'ADMIN';
+    const empName = isGlobalAdmin ? 'Plataforma Multi-Empresa' : (AppState.empresa ? AppState.empresa.nombre : '');
     document.getElementById('sidebarEmpresa').textContent = empName;
     document.getElementById('sidebarUserName').textContent = u.nombre;
-    document.getElementById('sidebarUserRol').textContent = u.rol;
+    document.getElementById('sidebarUserRol').textContent = isGlobalAdmin ? 'ADMIN GLOBAL' : u.rol;
     document.getElementById('mobileEmpresa').textContent = empName;
-    document.getElementById('mobileUserRol').textContent = u.rol;
-    const adminBtn = document.getElementById('navAdminBtn');
-    if (adminBtn) adminBtn.classList.toggle('hidden', u.rol !== 'ADMIN');
+    document.getElementById('mobileUserRol').textContent = isGlobalAdmin ? 'GLOBAL' : u.rol;
+
+    document.getElementById('navEmpresa').classList.toggle('hidden', isGlobalAdmin);
+    document.getElementById('navGlobalAdmin').classList.toggle('hidden', !isGlobalAdmin);
+    document.getElementById('mobileNavEmpresa').classList.toggle('hidden', isGlobalAdmin);
+    document.getElementById('mobileNavGlobalAdmin').classList.toggle('hidden', !isGlobalAdmin);
   }
 
   function navigateTo(view) {
@@ -155,8 +159,14 @@
       SncUI.loadAndRender(container);
     } else if (view === 'auditorias') {
       AuditUI.loadAndRender(container);
-    } else if (view === 'admin') {
-      AdminUI.loadAndRender(container);
+    } else if (view === 'admin-console') {
+      AdminUI.loadSection('console', container);
+    } else if (view === 'admin-empresas') {
+      AdminUI.loadSection('empresas', container);
+    } else if (view === 'admin-catalogos') {
+      AdminUI.loadSection('catalogos', container);
+    } else if (view === 'admin-salud') {
+      AdminUI.loadSection('salud', container);
     } else if (view === 'futuros') {
       container.innerHTML = renderFutureRoadmap();
     }

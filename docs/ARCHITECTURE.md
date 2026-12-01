@@ -12,6 +12,7 @@
 ## 2. Decisiones Técnicas Detectadas y Aprobadas
 1. **Login propio desacoplado de la sesión Google del dispositivo:** La Web App se ejecutará bajo la cuenta propietaria para proteger el acceso directo a Sheets y permitir el uso fluido en tablets compartidas en planta.
 2. **Núcleo compartido polimórfico:** `EVI_Evidencias` y `HIS_Historial` usan `(modulo, entidad_tipo, entidad_id)` para dar servicio transversal a SNC, Auditorías 5S y módulos futuros.
+3. **Separación Admin Global vs. Empresa:** El rol `ADMIN` opera en contexto `GLOBAL` (sin área ni empresa cliente) con barra dedicada (*Consola Global*, *Empresas y Estructura*, *Catálogos Globales*, *Salud BD y Logs*), mientras `ADMIN_EMPRESA` administra una empresa específica.
 3. **Atributos técnicos por área en JSON:** `SNC_Hallazgos.datos_tecnicos_json` absorbe campos específicos de Producción (calibre, longitud, peso, maquinaria) sin rigidizar el esquema para otras áreas.
 4. **Arquitectura por capas (preparada para migración v2):** Se separará la capa de repositorio (Sheets/Drive) de los servicios de dominio para facilitar la futura evolución hacia una aplicación web moderna con base de datos relacional (ej. PostgreSQL/Supabase).
 

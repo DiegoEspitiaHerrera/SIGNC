@@ -17,6 +17,7 @@ Aplicación modular de Control de Calidad (**SIGNC**) construida inicialmente co
 *(Aún no hay suite de pruebas automatizadas configurada; la verificación actual es documental y de flujo manual en Web App).*
 
 ## Reglas Generales de Estilo
+- **Documentación viva:** Mantener actualizados los archivos `.md` clave (`docs/MDD-002_Modelo_Datos_Sheets.md`, `docs/DDS-004_Maquina_Estados_Permisos.md`, `docs/ARCHITECTURE.md`) cada vez que cambien entidades, roles, flujos o decisiones técnicas.
 - Mantener el código desacoplado: capa de repositorio (Sheets/Drive) separada de la lógica de negocio y de las vistas HTML.
 - Usar `camelCase` en JS/GS y prefijos de módulo en hojas (`EMP_`, `ARE_`, `PRO_`, `USR_`, `CFG_`, `EVI_`, `HIS_`, `SNC_`, `AUD_`).
 - Nunca guardar contraseñas en texto plano ni credenciales/IDs sensibles en el repositorio sin `.gitignore`.

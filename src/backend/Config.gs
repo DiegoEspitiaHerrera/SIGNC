@@ -30,7 +30,8 @@ var SHEETS = {
 };
 
 var ROLES = {
-  ADMIN: 'ADMIN',
+  ADMIN: 'ADMIN', // Administrador Global de plataforma (empresa_id = 'GLOBAL')
+  ADMIN_EMPRESA: 'ADMIN_EMPRESA',
   GERENCIA: 'GERENCIA',
   COORDINADOR: 'COORDINADOR',
   LIDER: 'LIDER',

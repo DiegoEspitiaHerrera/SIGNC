@@ -75,12 +75,12 @@ erDiagram
 | Columna | Tipo | Descripción |
 | :--- | :--- | :--- |
 | `id` | Texto (USR-01) | Identificador único |
-| `empresa_id` | FK → `EMP_Empresas.id` | Empresa asignada |
-| `area_id` | FK → `ARE_Areas.id` | Área principal |
+| `empresa_id` | FK → `EMP_Empresas.id` | Empresa asignada (o `GLOBAL` para `ADMIN` global) |
+| `area_id` | FK → `ARE_Areas.id` | Área principal (vacío para `ADMIN` global / `GERENCIA`) |
 | `nombre` | Texto | Nombre completo |
 | `usuario` | Texto | Usuario único de acceso (o correo) |
 | `password_hash` | Texto | Hash SHA-256 + salt (nunca texto plano) |
-| `rol` | Enum | `GERENCIA` \| `COORDINADOR` \| `LIDER` \| `COLABORADOR` \| `ADMIN` |
+| `rol` | Enum | `ADMIN` (Global) \| `ADMIN_EMPRESA` \| `GERENCIA` \| `COORDINADOR` \| `LIDER` \| `COLABORADOR` |
 | `activo` | Booleano | `TRUE` / `FALSE` |
 
 ### `CFG_Catalogos`

@@ -45,6 +45,9 @@ stateDiagram-v2
 
 ## 2. Matriz de Permisos por Rol
 
+- **`ADMIN` (Global):** Opera exclusivamente en la consola de plataforma (`empresa_id = 'GLOBAL'`, sin área): Consola Global, Empresas y Estructura, Catálogos Globales y Salud BD/Logs. No participa en el flujo operativo de SNC ni Auditorías de una planta.
+- **`ADMIN_EMPRESA`:** Administrador local de una empresa específica para parametrización interna.
+
 | Acción / Capacidad | `GERENCIA` | `COORDINADOR` | `LIDER` / `COLABORADOR` |
 | :--- | :---: | :---: | :---: |
 | **Solicitar NC / OM** | ✅ | ✅ | ✅ |

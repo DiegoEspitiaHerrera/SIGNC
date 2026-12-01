@@ -1,17 +1,27 @@
 <script>
   const AdminUI = {
-    data: { empresas: [], areas: [], procesos: [], usuarios: [] },
+    data: { empresas: [], areas: [], procesos: [], usuarios: [], catalogosGlobales: [], statsByEmpresa: {} },
+    health: null,
     selectedEmpresaId: null,
     activeTab: 'areas',
+    currentSection: 'console',
 
-    async loadAndRender(container) {
-      container.innerHTML = '<div class="bg-white rounded-2xl p-8 border border-slate-200 text-center text-sm text-slate-500">Cargando administración global...</div>';
+    async loadSection(section, container) {
+      this.currentSection = section;
+      container.innerHTML = '<div class="bg-white rounded-2xl p-8 border border-slate-200 text-center text-sm text-slate-500">Cargando módulo global...</div>';
       try {
+        if (section === 'salud') {
+          this.health = await ApiClient.call('apiAdminGetHealthAndLogs', AppState.token);
+          this.renderSalud(container);
+          return;
+        }
         this.data = await ApiClient.call('apiAdminGetOverview', AppState.token);
         if (!this.selectedEmpresaId && this.data.empresas.length > 0) {
           this.selectedEmpresaId = this.data.empresas[0].id;
         }
-        this.render(container);
+        if (section === 'console') this.renderConsole(container);
+        else if (section === 'empresas') this.renderEmpresas(container);
+        else if (section === 'catalogos') this.renderCatalogos(container);
       } catch (err) {
         showToast(err.message, 'error');
       }
@@ -21,7 +31,92 @@
       return val === true || String(val).toUpperCase() === 'TRUE';
     },
 
-    render(container) {
+    renderConsole(container) {
+      const emps = this.data.empresas;
+      const activeEmps = emps.filter(e => this.isTrue(e.activa)).length;
+      const activeUsers = this.data.usuarios.filter(u => this.isTrue(u.activo)).length;
+      let totalSnc = 0, totalAud = 0;
+      Object.values(this.data.statsByEmpresa || {}).forEach(s => {
+        totalSnc += s.sncTotal || 0;
+        totalAud += s.auditTotal || 0;
+      });
+
+      container.innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+          <div>
+            <h2 class="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight">Consola Global de Plataforma</h2>
+            <p class="text-xs text-slate-500">Monitoreo transversal de todas las empresas registradas en SIGNC.</p>
+          </div>
+          <button onclick="navigateTo('admin-empresas')" class="px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold rounded-xl text-sm shadow-sm transition">
+            Gestionar Empresas →
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4 mb-6">
+          <div class="bg-slate-900 text-white rounded-2xl p-4">
+            <p class="text-[11px] font-bold uppercase text-slate-400">Empresas Activas</p>
+            <p class="text-3xl font-extrabold font-mono-code text-amber-400 mt-1">${activeEmps}<span class="text-sm text-slate-400"> / ${emps.length}</span></p>
+          </div>
+          <div class="bg-slate-900 text-white rounded-2xl p-4">
+            <p class="text-[11px] font-bold uppercase text-slate-400">Usuarios Activos</p>
+            <p class="text-3xl font-extrabold font-mono-code text-emerald-400 mt-1">${activeUsers}</p>
+          </div>
+          <div class="bg-slate-900 text-white rounded-2xl p-4">
+            <p class="text-[11px] font-bold uppercase text-slate-400">Total SNC / OM</p>
+            <p class="text-3xl font-extrabold font-mono-code text-sky-400 mt-1">${totalSnc}</p>
+          </div>
+          <div class="bg-slate-900 text-white rounded-2xl p-4">
+            <p class="text-[11px] font-bold uppercase text-slate-400">Auditorías 5S</p>
+            <p class="text-3xl font-extrabold font-mono-code text-white mt-1">${totalAud}</p>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
+          <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+            <h3 class="font-bold text-slate-900 text-sm">Actividad por Empresa</h3>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
+                  <th class="py-3 px-4">Empresa</th>
+                  <th class="py-3 px-4">Estado</th>
+                  <th class="py-3 px-4 text-center">Áreas</th>
+                  <th class="py-3 px-4 text-center">Usuarios</th>
+                  <th class="py-3 px-4 text-center">SNC (Abiertas / Total)</th>
+                  <th class="py-3 px-4 text-center">Auditorías</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${emps.map(e => {
+                  const st = (this.data.statsByEmpresa || {})[e.id] || { sncTotal: 0, sncAbiertas: 0, auditTotal: 0 };
+                  const nAreas = this.data.areas.filter(a => a.empresa_id === e.id).length;
+                  const nUsers = this.data.usuarios.filter(u => u.empresa_id === e.id).length;
+                  const act = this.isTrue(e.activa);
+                  return `
+                    <tr class="hover:bg-slate-50 cursor-pointer" onclick="AdminUI.selectedEmpresaId='${e.id}'; navigateTo('admin-empresas');">
+                      <td class="py-3 px-4">
+                        <p class="font-bold text-slate-900">${e.nombre}</p>
+                        <span class="font-mono-code text-[11px] text-slate-400">${e.id} · NIT ${e.nit || '—'}</span>
+                      </td>
+                      <td class="py-3 px-4">
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${act ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-500 border border-slate-200'}">${act ? 'ACTIVA' : 'INACTIVA'}</span>
+                      </td>
+                      <td class="py-3 px-4 text-center font-mono-code">${nAreas}</td>
+                      <td class="py-3 px-4 text-center font-mono-code">${nUsers}</td>
+                      <td class="py-3 px-4 text-center font-mono-code"><strong>${st.sncAbiertas}</strong> / ${st.sncTotal}</td>
+                      <td class="py-3 px-4 text-center font-mono-code">${st.auditTotal}</td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    },
+
+    renderEmpresas(container) {
       const emps = this.data.empresas;
       const selEmp = emps.find(e => e.id === this.selectedEmpresaId);
       const empAreas = this.data.areas.filter(a => a.empresa_id === this.selectedEmpresaId);
@@ -31,15 +126,14 @@
       container.innerHTML = `
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
           <div>
-            <h2 class="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight">Administración Global Multiempresa</h2>
-            <p class="text-xs text-slate-500">Gestión centralizada de empresas, áreas operativas, procesos y usuarios del sistema.</p>
+            <h2 class="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight">Empresas y Estructura</h2>
+            <p class="text-xs text-slate-500">Administra empresas, sus áreas, procesos y usuarios (incluyendo rol ADMIN_EMPRESA).</p>
           </div>
           <button onclick="AdminUI.openEmpresaModal()" class="px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold rounded-xl text-sm shadow-sm transition">
             + Nueva Empresa
           </button>
         </div>
 
-        <!-- Lista de Empresas -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
           ${emps.map(e => {
             const active = this.isTrue(e.activa);
@@ -47,7 +141,7 @@
             const nAreas = this.data.areas.filter(a => a.empresa_id === e.id).length;
             const nUsers = this.data.usuarios.filter(u => u.empresa_id === e.id).length;
             return `
-              <div onclick="AdminUI.selectedEmpresaId='${e.id}'; AdminUI.render(document.getElementById('mainContent'))"
+              <div onclick="AdminUI.selectedEmpresaId='${e.id}'; AdminUI.renderEmpresas(document.getElementById('mainContent'))"
                 class="bg-white rounded-2xl p-4 border-2 transition cursor-pointer ${selected ? 'border-amber-500 shadow-md' : 'border-slate-200 hover:border-slate-300'}">
                 <div class="flex items-start justify-between gap-2 mb-2">
                   <div>
@@ -76,17 +170,96 @@
                 <h3 class="text-base font-bold">${selEmp.nombre}</h3>
               </div>
               <div class="flex gap-1.5 bg-slate-800 p-1 rounded-xl text-xs font-semibold">
-                <button onclick="AdminUI.activeTab='areas'; AdminUI.render(document.getElementById('mainContent'))" class="px-3 py-1.5 rounded-lg ${this.activeTab==='areas'?'bg-amber-500 text-slate-950':'text-slate-300'}">Áreas (${empAreas.length})</button>
-                <button onclick="AdminUI.activeTab='procesos'; AdminUI.render(document.getElementById('mainContent'))" class="px-3 py-1.5 rounded-lg ${this.activeTab==='procesos'?'bg-amber-500 text-slate-950':'text-slate-300'}">Procesos (${empProcesos.length})</button>
-                <button onclick="AdminUI.activeTab='usuarios'; AdminUI.render(document.getElementById('mainContent'))" class="px-3 py-1.5 rounded-lg ${this.activeTab==='usuarios'?'bg-amber-500 text-slate-950':'text-slate-300'}">Usuarios (${empUsers.length})</button>
+                <button onclick="AdminUI.activeTab='areas'; AdminUI.renderEmpresas(document.getElementById('mainContent'))" class="px-3 py-1.5 rounded-lg ${this.activeTab==='areas'?'bg-amber-500 text-slate-950':'text-slate-300'}">Áreas (${empAreas.length})</button>
+                <button onclick="AdminUI.activeTab='procesos'; AdminUI.renderEmpresas(document.getElementById('mainContent'))" class="px-3 py-1.5 rounded-lg ${this.activeTab==='procesos'?'bg-amber-500 text-slate-950':'text-slate-300'}">Procesos (${empProcesos.length})</button>
+                <button onclick="AdminUI.activeTab='usuarios'; AdminUI.renderEmpresas(document.getElementById('mainContent'))" class="px-3 py-1.5 rounded-lg ${this.activeTab==='usuarios'?'bg-amber-500 text-slate-950':'text-slate-300'}">Usuarios (${empUsers.length})</button>
               </div>
             </div>
-
             <div class="p-5">
               ${this.activeTab === 'areas' ? this.renderAreasTab(empAreas) : this.activeTab === 'procesos' ? this.renderProcesosTab(empProcesos, empAreas) : this.renderUsuariosTab(empUsers, empAreas)}
             </div>
           </div>
         ` : ''}
+      `;
+    },
+
+    renderCatalogos(container) {
+      const cats = this.data.catalogosGlobales || [];
+      container.innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+          <div>
+            <h2 class="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight">Catálogos Globales</h2>
+            <p class="text-xs text-slate-500">Listas maestras compartidas por todas las empresas (CFG_Catalogos · GLOBAL).</p>
+          </div>
+          <button onclick="AdminUI.openCatalogoModal()" class="px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold rounded-xl text-sm shadow-sm transition">
+            + Nuevo Ítem
+          </button>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
+          <div class="divide-y divide-slate-100">
+            ${cats.map(c => `
+              <div class="px-5 py-3 flex items-center justify-between gap-3 text-sm">
+                <div>
+                  <span class="inline-block text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-slate-100 text-slate-700 mr-2">${c.grupo}</span>
+                  <span class="font-semibold text-slate-800">${c.valor}</span>
+                  <span class="ml-2 text-xs text-slate-400">${this.isTrue(c.activo) ? 'Activo' : 'Inactivo'}</span>
+                </div>
+                <button onclick="AdminUI.openCatalogoModal('${c.id}')" class="px-3 py-1 rounded-lg border border-slate-200 text-xs font-semibold hover:bg-slate-50">Editar</button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    },
+
+    renderSalud(container) {
+      const h = this.health;
+      const limit = 15000;
+      container.innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+          <div>
+            <h2 class="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight">Salud de Plataforma y Logs</h2>
+            <p class="text-xs text-slate-500">Capacidad de hojas en Google Sheets (umbral recomendado: 15,000 filas/hoja) y últimos eventos.</p>
+          </div>
+          <div class="flex gap-2">
+            <a href="${h.spreadsheetUrl}" target="_blank" class="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">Abrir Sheets BD</a>
+            ${h.driveFolderUrl ? `<a href="${h.driveFolderUrl}" target="_blank" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-bold">Abrir Drive</a>` : ''}
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5">
+            <h3 class="font-bold text-slate-900 text-sm mb-3">Uso por Tabla (Google Sheets)</h3>
+            <div class="space-y-2.5 max-h-96 overflow-y-auto pr-1">
+              ${h.sheetStats.map(s => {
+                const pct = Math.min(100, Math.round((s.rows / limit) * 100));
+                return `
+                  <div class="text-xs">
+                    <div class="flex justify-between font-semibold mb-1">
+                      <span class="font-mono-code text-slate-700">${s.name}</span>
+                      <span class="font-mono-code text-slate-500">${s.rows} filas (${pct}%)</span>
+                    </div>
+                    <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                      <div class="h-full ${pct > 75 ? 'bg-rose-500' : 'bg-amber-500'}" style="width:${Math.max(2, pct)}%"></div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-5">
+            <h3 class="font-bold text-slate-900 text-sm mb-3">Últimos 50 Eventos Globales (HIS_Historial)</h3>
+            <div class="space-y-2.5 max-h-96 overflow-y-auto pr-1">
+              ${h.recentLogs.length === 0 ? '<p class="text-xs text-slate-400">Sin eventos registrados.</p>' : h.recentLogs.map(l => `
+                <div class="text-xs border-l-2 border-slate-800 pl-3 py-0.5">
+                  <p class="font-bold text-slate-800">${l.empresa_id} · ${l.modulo} · ${l.evento} <span class="font-normal text-slate-400">${String(l.creado_en).substring(0,16).replace('T',' ')}</span></p>
+                  ${l.motivo ? `<p class="text-slate-600">${l.motivo}</p>` : ''}
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
       `;
     },
 
@@ -132,10 +305,10 @@
     },
 
     renderUsuariosTab(users, areas) {
-      const areaName = (id) => (areas.find(a => a.id === id) || {}).nombre || 'Global / Sin área';
+      const areaName = (id) => (areas.find(a => a.id === id) || {}).nombre || 'Sin área';
       return `
         <div class="flex justify-between items-center mb-4">
-          <p class="text-xs text-slate-500">Cuentas de acceso propio y roles por empresa.</p>
+          <p class="text-xs text-slate-500">Cuentas de acceso propio y roles dentro de la empresa.</p>
           <button onclick="AdminUI.openUsuarioModal()" class="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">+ Nuevo Usuario</button>
         </div>
         <div class="divide-y divide-slate-100">
@@ -180,13 +353,12 @@
 
     async saveEmpresa(e, id) {
       e.preventDefault();
-      const payload = {
+      await this.runSave('apiAdminSaveEmpresa', {
         id: id || undefined,
         nombre: document.getElementById('admEmpNombre').value,
         nit: document.getElementById('admEmpNit').value,
         activa: id ? document.getElementById('admEmpActiva').checked : true
-      };
-      await this.runSave('apiAdminSaveEmpresa', payload, (res) => { this.selectedEmpresaId = res.id; });
+      }, (res) => { this.selectedEmpresaId = res.id; });
     },
 
     openAreaModal(id) {
@@ -287,15 +459,15 @@
           </div>
           <div class="grid sm:grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Rol *</label>
+              <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Rol en la Empresa *</label>
               <select id="admUsrRol" required class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50">
-                ${['GERENCIA','COORDINADOR','LIDER','COLABORADOR','ADMIN'].map(r => `<option value="${r}" ${u.rol===r?'selected':''}>${r}</option>`).join('')}
+                ${['ADMIN_EMPRESA','GERENCIA','COORDINADOR','LIDER','COLABORADOR'].map(r => `<option value="${r}" ${u.rol===r?'selected':''}>${r}</option>`).join('')}
               </select>
             </div>
             <div>
               <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Área</label>
               <select id="admUsrArea" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50">
-                <option value="">-- Sin área / Global --</option>
+                <option value="">-- Sin área / Gerencia --</option>
                 ${areas.map(a => `<option value="${a.id}" ${u.area_id===a.id?'selected':''}>${a.nombre}</option>`).join('')}
               </select>
             </div>
@@ -328,6 +500,44 @@
       });
     },
 
+    openCatalogoModal(id) {
+      const c = id ? (this.data.catalogosGlobales || []).find(x => x.id === id) : {};
+      document.getElementById('modalCard').innerHTML = `
+        <div class="px-6 py-4 bg-slate-900 text-white flex justify-between items-center">
+          <h3 class="font-bold">${id ? 'Editar Ítem de Catálogo' : 'Nuevo Ítem Global'}</h3>
+          <button onclick="closeModal()" class="text-slate-400 hover:text-white text-lg">&times;</button>
+        </div>
+        <form onsubmit="AdminUI.saveCatalogo(event, '${id || ''}')" class="p-6 space-y-4 text-sm">
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Grupo *</label>
+            <select id="admCatGrupo" required class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50">
+              ${['ORIGEN','FUENTE_DETECCION','METODO_ANALISIS','TIPO_CORRECCION','CAT_COSTO'].map(g => `<option value="${g}" ${c.grupo===g?'selected':''}>${g}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Valor visible *</label>
+            <input id="admCatValor" required value="${c.valor || ''}" class="w-full px-3.5 py-2 rounded-xl border border-slate-300" />
+          </div>
+          ${id ? `<label class="flex items-center gap-2 text-xs font-semibold"><input id="admCatActivo" type="checkbox" ${this.isTrue(c.activo)?'checked':''} /> Activo</label>` : ''}
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-300 font-semibold">Cancelar</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold">Guardar</button>
+          </div>
+        </form>
+      `;
+      document.getElementById('modalRoot').classList.remove('hidden');
+    },
+
+    async saveCatalogo(e, id) {
+      e.preventDefault();
+      await this.runSave('apiAdminSaveCatalogo', {
+        id: id || undefined,
+        grupo: document.getElementById('admCatGrupo').value,
+        valor: document.getElementById('admCatValor').value,
+        activo: id ? document.getElementById('admCatActivo').checked : true
+      });
+    },
+
     async runSave(fnName, payload, onOk) {
       closeModal();
       document.getElementById('loadingOverlay').classList.remove('hidden');
@@ -335,7 +545,7 @@
         const res = await ApiClient.call(fnName, AppState.token, payload);
         if (onOk) onOk(res);
         showToast('Guardado correctamente', 'success');
-        await this.loadAndRender(document.getElementById('mainContent'));
+        await this.loadSection(this.currentSection, document.getElementById('mainContent'));
       } catch (err) {
         showToast(err.message, 'error');
       } finally {

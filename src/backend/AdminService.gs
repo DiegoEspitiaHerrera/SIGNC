@@ -1,33 +1,61 @@
 /**
- * Servicio de Administración Global (exclusivo rol ADMIN).
- * Permite gestionar múltiples empresas, sus áreas, procesos y usuarios.
+ * Servicio de Administración Global (exclusivo rol ADMIN con empresa_id = 'GLOBAL').
+ * Permite gestionar múltiples empresas, sus áreas, procesos, usuarios, catálogos globales y salud de BD.
  */
 
+var ALLOWED_COMPANY_ROLES = ['ADMIN_EMPRESA', 'GERENCIA', 'COORDINADOR', 'LIDER', 'COLABORADOR'];
+
 /**
- * Retorna el panorama global de empresas, áreas, procesos y usuarios (sin hashes).
+ * Retorna el panorama global de empresas, estadísticas por empresa, áreas, procesos, usuarios y catálogos globales.
  * @return {Object}
  */
 function adminGetOverview() {
   var empresas = repoGetAll(SHEETS.EMPRESAS);
   var areas = repoGetAll(SHEETS.AREAS);
   var procesos = repoGetAll(SHEETS.PROCESOS);
-  var usuarios = repoGetAll(SHEETS.USUARIOS).map(function(u) {
-    return {
-      id: u.id,
-      empresa_id: u.empresa_id,
-      area_id: u.area_id,
-      nombre: u.nombre,
-      usuario: u.usuario,
-      rol: u.rol,
-      activo: u.activo
-    };
+  var hallazgos = repoGetAll(SHEETS.SNC_HALLAZGOS);
+  var auditorias = repoGetAll(SHEETS.AUD_AUDITORIAS);
+  var catalogosGlobales = repoGetAll(SHEETS.CFG_Catalogos || SHEETS.CATALOGOS).filter(function(c) {
+    return c.empresa_id === 'GLOBAL';
+  });
+
+  var usuarios = repoGetAll(SHEETS.USUARIOS)
+    .filter(function(u) { return u.rol !== ROLES.ADMIN; })
+    .map(function(u) {
+      return {
+        id: u.id,
+        empresa_id: u.empresa_id,
+        area_id: u.area_id,
+        nombre: u.nombre,
+        usuario: u.usuario,
+        rol: u.rol,
+        activo: u.activo
+      };
+    });
+
+  var statsByEmpresa = {};
+  empresas.forEach(function(e) {
+    statsByEmpresa[e.id] = { sncTotal: 0, sncAbiertas: 0, auditTotal: 0 };
+  });
+  hallazgos.forEach(function(h) {
+    if (!statsByEmpresa[h.empresa_id]) return;
+    statsByEmpresa[h.empresa_id].sncTotal++;
+    if (h.estado_actual !== ESTADOS.CERRADA && h.estado_actual !== ESTADOS.ANULADA) {
+      statsByEmpresa[h.empresa_id].sncAbiertas++;
+    }
+  });
+  auditorias.forEach(function(a) {
+    if (!statsByEmpresa[a.empresa_id]) return;
+    statsByEmpresa[a.empresa_id].auditTotal++;
   });
 
   return {
     empresas: empresas,
     areas: areas,
     procesos: procesos,
-    usuarios: usuarios
+    usuarios: usuarios,
+    catalogosGlobales: catalogosGlobales,
+    statsByEmpresa: statsByEmpresa
   };
 }
 
@@ -60,7 +88,6 @@ function adminSaveEmpresa(payload) {
     };
     repoInsert(SHEETS.EMPRESAS, record);
 
-    // Áreas base iniciales para la nueva empresa
     repoInsert(SHEETS.AREAS, {
       id: generateId('ARE'),
       empresa_id: empId,
@@ -82,8 +109,6 @@ function adminSaveEmpresa(payload) {
 
 /**
  * Crea o actualiza un área en ARE_Areas.
- * @param {Object} payload { id?, empresa_id, nombre, requiere_datos_tecnicos, activa }
- * @return {Object}
  */
 function adminSaveArea(payload) {
   if (!payload || !payload.empresa_id || !payload.nombre) {
@@ -111,8 +136,6 @@ function adminSaveArea(payload) {
 
 /**
  * Crea o actualiza un proceso en PRO_Procesos.
- * @param {Object} payload { id?, empresa_id, area_id, nombre, activo }
- * @return {Object}
  */
 function adminSaveProceso(payload) {
   if (!payload || !payload.empresa_id || !payload.area_id || !payload.nombre) {
@@ -138,13 +161,15 @@ function adminSaveProceso(payload) {
 }
 
 /**
- * Crea o actualiza un usuario en USR_Usuarios.
- * @param {Object} payload { id?, empresa_id, area_id, nombre, usuario, password?, rol, activo }
- * @return {Object}
+ * Crea o actualiza un usuario de empresa en USR_Usuarios.
+ * No permite asignar el rol global ADMIN desde aquí.
  */
 function adminSaveUsuario(payload) {
   if (!payload || !payload.empresa_id || !payload.nombre || !payload.usuario || !payload.rol) {
     throw new Error('Empresa, nombre, usuario y rol son obligatorios.');
+  }
+  if (ALLOWED_COMPANY_ROLES.indexOf(payload.rol) === -1) {
+    throw new Error('Rol no permitido para usuarios de empresa: ' + payload.rol);
   }
   var normUser = String(payload.usuario).trim().toLowerCase();
   return withScriptLock(function() {
@@ -191,4 +216,60 @@ function adminSaveUsuario(payload) {
     delete safe.password_hash;
     return safe;
   });
+}
+
+/**
+ * Crea o actualiza un ítem de catálogo global (CFG_Catalogos con empresa_id = 'GLOBAL').
+ */
+function adminSaveCatalogo(payload) {
+  if (!payload || !payload.grupo || !payload.valor) {
+    throw new Error('Grupo y valor del catálogo son obligatorios.');
+  }
+  return withScriptLock(function() {
+    var activo = payload.activo !== false && String(payload.activo).toUpperCase() !== 'FALSE';
+    if (payload.id) {
+      return repoUpdateById(SHEETS.CATALOGOS, payload.id, {
+        grupo: String(payload.grupo).trim(),
+        valor: String(payload.valor).trim(),
+        activo: activo
+      }, 'GLOBAL');
+    }
+    return repoInsert(SHEETS.CATALOGOS, {
+      id: generateId('CFG'),
+      empresa_id: 'GLOBAL',
+      modulo: payload.modulo || 'SNC',
+      grupo: String(payload.grupo).trim(),
+      valor: String(payload.valor).trim(),
+      activo: true
+    });
+  });
+}
+
+/**
+ * Retorna salud de almacenamiento en Google Sheets/Drive y últimos 50 eventos globales.
+ */
+function adminGetHealthAndLogs() {
+  var ss = getDbSpreadsheet();
+  var sheets = ss.getSheets();
+  var sheetStats = sheets.map(function(sh) {
+    return {
+      name: sh.getName(),
+      rows: Math.max(0, sh.getLastRow() - 1)
+    };
+  });
+
+  var driveUrl = '';
+  try {
+    driveUrl = DriveApp.getFolderById(getRootDriveFolderId()).getUrl();
+  } catch (_) {}
+
+  var allLogs = repoGetAll(SHEETS.HISTORIAL);
+  var recentLogs = allLogs.slice(-50).reverse();
+
+  return {
+    spreadsheetUrl: ss.getUrl(),
+    driveFolderUrl: driveUrl,
+    sheetStats: sheetStats,
+    recentLogs: recentLogs
+  };
 }

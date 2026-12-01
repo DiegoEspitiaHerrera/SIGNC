@@ -91,14 +91,23 @@ function setupInicial() {
  */
 function ensureGlobalAdmin_() {
   var users = repoGetAll(SHEETS.USUARIOS);
-  var hasAdmin = users.some(function(u) { return u.rol === ROLES.ADMIN; });
-  if (hasAdmin) return;
+  var adminUser = null;
+  for (var i = 0; i < users.length; i++) {
+    if (users[i].rol === ROLES.ADMIN) {
+      adminUser = users[i];
+      break;
+    }
+  }
+  if (adminUser) {
+    if (adminUser.empresa_id !== 'GLOBAL' || adminUser.area_id !== '') {
+      repoUpdateById(SHEETS.USUARIOS, adminUser.id, { empresa_id: 'GLOBAL', area_id: '' });
+    }
+    return;
+  }
 
-  var empresas = repoGetAll(SHEETS.EMPRESAS);
-  var defaultEmpId = empresas.length > 0 ? empresas[0].id : 'EMP-01';
   repoInsert(SHEETS.USUARIOS, {
     id: 'USR-ADMIN',
-    empresa_id: defaultEmpId,
+    empresa_id: 'GLOBAL',
     area_id: '',
     nombre: 'Administrador Global',
     usuario: 'superadmin',

@@ -67,7 +67,8 @@
         </div>
       </div>
 
-      <nav class="flex-1 p-3 space-y-1">
+      <!-- Menú para Usuarios de Empresa -->
+      <nav id="navEmpresa" class="flex-1 p-3 space-y-1">
         <button data-nav="dashboard" onclick="navigateTo('dashboard')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
           <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
           <span>Panel Principal</span>
@@ -84,9 +85,25 @@
           <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
           <span>Mapa de Módulos</span>
         </button>
-        <button id="navAdminBtn" data-nav="admin" onclick="navigateTo('admin')" class="hidden nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+      </nav>
+
+      <!-- Menú Exclusivo Admin Global -->
+      <nav id="navGlobalAdmin" class="hidden flex-1 p-3 space-y-1">
+        <button data-nav="admin-console" onclick="navigateTo('admin-console')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+          <span>Consola Global</span>
+        </button>
+        <button data-nav="admin-empresas" onclick="navigateTo('admin-empresas')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
           <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
-          <span>Admin Global</span>
+          <span>Empresas y Estructura</span>
+        </button>
+        <button data-nav="admin-catalogos" onclick="navigateTo('admin-catalogos')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>
+          <span>Catálogos Globales</span>
+        </button>
+        <button data-nav="admin-salud" onclick="navigateTo('admin-salud')" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2m-2-4h.01M17 16h.01"/></svg>
+          <span>Salud BD y Logs</span>
         </button>
       </nav>
 
@@ -124,11 +141,17 @@
     </div>
 
     <!-- Navegación Inferior Móvil -->
-    <nav class="md:hidden fixed bottom-0 inset-x-0 bg-slate-900 text-slate-400 border-t border-slate-800 grid grid-cols-4 gap-1 p-1.5 z-30">
+    <nav id="mobileNavEmpresa" class="md:hidden fixed bottom-0 inset-x-0 bg-slate-900 text-slate-400 border-t border-slate-800 grid grid-cols-4 gap-1 p-1.5 z-30">
       <button data-nav="dashboard" onclick="navigateTo('dashboard')" class="nav-btn-mobile py-2 rounded-lg text-[11px] font-medium text-center">Inicio</button>
       <button data-nav="snc" onclick="navigateTo('snc')" class="nav-btn-mobile py-2 rounded-lg text-[11px] font-medium text-center">SNC / OM</button>
       <button data-nav="auditorias" onclick="navigateTo('auditorias')" class="nav-btn-mobile py-2 rounded-lg text-[11px] font-medium text-center">5S</button>
       <button data-nav="futuros" onclick="navigateTo('futuros')" class="nav-btn-mobile py-2 rounded-lg text-[11px] font-medium text-center">Olas</button>
+    </nav>
+    <nav id="mobileNavGlobalAdmin" class="hidden md:hidden fixed bottom-0 inset-x-0 bg-slate-900 text-slate-400 border-t border-slate-800 grid grid-cols-4 gap-1 p-1.5 z-30">
+      <button data-nav="admin-console" onclick="navigateTo('admin-console')" class="nav-btn-mobile py-2 rounded-lg text-[11px] font-medium text-center">Consola</button>
+      <button data-nav="admin-empresas" onclick="navigateTo('admin-empresas')" class="nav-btn-mobile py-2 rounded-lg text-[11px] font-medium text-center">Empresas</button>
+      <button data-nav="admin-catalogos" onclick="navigateTo('admin-catalogos')" class="nav-btn-mobile py-2 rounded-lg text-[11px] font-medium text-center">Catálogos</button>
+      <button data-nav="admin-salud" onclick="navigateTo('admin-salud')" class="nav-btn-mobile py-2 rounded-lg text-[11px] font-medium text-center">Salud</button>
     </nav>
   </div>
 

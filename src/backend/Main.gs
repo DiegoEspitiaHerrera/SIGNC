@@ -59,8 +59,18 @@ function apiLogout(token) {
 function apiGetBootstrap(token) {
   try {
     var user = requireSession(token);
-    var empId = user.empresa_id;
+    if (user.rol === ROLES.ADMIN || user.empresa_id === 'GLOBAL') {
+      return okResponse({
+        user: user,
+        empresa: { id: 'GLOBAL', nombre: 'Administración Global' },
+        areas: [],
+        procesos: [],
+        catalogos: [],
+        usuarios: []
+      });
+    }
 
+    var empId = user.empresa_id;
     var empresas = repoGetAll(SHEETS.EMPRESAS).filter(function(e) { return e.id === empId; });
     var areas = repoGetByEmpresa(SHEETS.AREAS, empId).filter(function(a) { return a.activa !== false && String(a.activa).toUpperCase() !== 'FALSE'; });
     var procesos = repoGetByEmpresa(SHEETS.PROCESOS, empId).filter(function(p) { return p.activo !== false && String(p.activo).toUpperCase() !== 'FALSE'; });
@@ -273,6 +283,30 @@ function apiAdminSaveUsuario(token, payload) {
   try {
     requireSession(token, [ROLES.ADMIN]);
     return okResponse(adminSaveUsuario(payload));
+  } catch (err) {
+    return errorResponse(err);
+  }
+}
+
+/**
+ * Endpoint RPC: Guardar ítem de catálogo global (solo rol ADMIN).
+ */
+function apiAdminSaveCatalogo(token, payload) {
+  try {
+    requireSession(token, [ROLES.ADMIN]);
+    return okResponse(adminSaveCatalogo(payload));
+  } catch (err) {
+    return errorResponse(err);
+  }
+}
+
+/**
+ * Endpoint RPC: Salud de BD Sheets/Drive y logs recientes (solo rol ADMIN).
+ */
+function apiAdminGetHealthAndLogs(token) {
+  try {
+    requireSession(token, [ROLES.ADMIN]);
+    return okResponse(adminGetHealthAndLogs());
   } catch (err) {
     return errorResponse(err);
   }
