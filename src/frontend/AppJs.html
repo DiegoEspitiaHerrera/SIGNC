@@ -174,30 +174,39 @@
       const c = sncData.counts;
       const rol = AppState.user.rol;
 
+      const iconSvgs = {
+        assign: '<svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>',
+        review: '<svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>',
+        active: '<svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>',
+        pause: '<svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>',
+        list: '<svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>'
+      };
+
       const cardsByRol = {
         GERENCIA: [
-          { title: 'Por Asignar', hint: 'Requiere designación técnica', count: c.porAsignar, accent: 'border-l-amber-500', badgeCls: 'bg-amber-50 text-amber-800 border-amber-200', filtro: 'PENDIENTE' },
-          { title: 'Por Revisar (Cierre)', hint: 'Validación gerencial', count: c.porRevisar, accent: 'border-l-sky-600', badgeCls: 'bg-sky-50 text-sky-800 border-sky-200', filtro: 'ACTIVA' },
-          { title: 'Activas en Planta', hint: 'En análisis o ejecución', count: c.activas, accent: 'border-l-emerald-600', badgeCls: 'bg-emerald-50 text-emerald-800 border-emerald-200', filtro: 'ACTIVA' },
-          { title: 'Pausadas', hint: 'En espera operativa', count: c.pausadas, accent: 'border-l-purple-600', badgeCls: 'bg-purple-50 text-purple-800 border-purple-200', filtro: 'PAUSADA' }
+          { title: 'Por Asignar', hint: 'Requiere designación técnica', count: c.porAsignar, icon: iconSvgs.assign, iconCls: 'bg-amber-50 text-amber-700 border-amber-200', filtro: 'PENDIENTE' },
+          { title: 'Por Revisar (Cierre)', hint: 'Validación gerencial', count: c.porRevisar, icon: iconSvgs.review, iconCls: 'bg-sky-50 text-sky-700 border-sky-200', filtro: 'ACTIVA' },
+          { title: 'Activas en Planta', hint: 'En análisis o ejecución', count: c.activas, icon: iconSvgs.active, iconCls: 'bg-emerald-50 text-emerald-700 border-emerald-200', filtro: 'ACTIVA' },
+          { title: 'Pausadas', hint: 'En espera operativa', count: c.pausadas, icon: iconSvgs.pause, iconCls: 'bg-slate-100 text-slate-700 border-slate-200', filtro: 'PAUSADA' }
         ],
         COORDINADOR: [
-          { title: 'Por Aceptar', hint: 'Pendientes de recepción', count: c.porAceptar, accent: 'border-l-amber-500', badgeCls: 'bg-amber-50 text-amber-800 border-amber-200', filtro: 'PENDIENTE' },
-          { title: 'Por Asignar', hint: 'Requiere responsable', count: c.porAsignar, accent: 'border-l-sky-600', badgeCls: 'bg-sky-50 text-sky-800 border-sky-200', filtro: 'PENDIENTE' },
-          { title: 'Activas de mi Área', hint: 'Seguimiento en curso', count: c.activas, accent: 'border-l-emerald-600', badgeCls: 'bg-emerald-50 text-emerald-800 border-emerald-200', filtro: 'ACTIVA' },
-          { title: 'Mis Solicitadas', hint: 'Reportadas por mí', count: c.misSolicitadas, accent: 'border-l-slate-600', badgeCls: 'bg-slate-100 text-slate-700 border-slate-200', filtro: 'TODOS' }
+          { title: 'Por Aceptar', hint: 'Pendientes de recepción', count: c.porAceptar, icon: iconSvgs.assign, iconCls: 'bg-amber-50 text-amber-700 border-amber-200', filtro: 'PENDIENTE' },
+          { title: 'Por Asignar', hint: 'Requiere responsable', count: c.porAsignar, icon: iconSvgs.review, iconCls: 'bg-sky-50 text-sky-700 border-sky-200', filtro: 'PENDIENTE' },
+          { title: 'Activas de mi Área', hint: 'Seguimiento en curso', count: c.activas, icon: iconSvgs.active, iconCls: 'bg-emerald-50 text-emerald-700 border-emerald-200', filtro: 'ACTIVA' },
+          { title: 'Mis Solicitadas', hint: 'Reportadas por mí', count: c.misSolicitadas, icon: iconSvgs.list, iconCls: 'bg-slate-100 text-slate-700 border-slate-200', filtro: 'TODOS' }
         ],
         DEFAULT: [
-          { title: 'Por Aceptar', hint: 'Asignadas por recibir', count: c.porAceptar, accent: 'border-l-amber-500', badgeCls: 'bg-amber-50 text-amber-800 border-amber-200', filtro: 'PENDIENTE' },
-          { title: 'Mis Activas', hint: 'En desarrollo o análisis', count: c.activas, accent: 'border-l-emerald-600', badgeCls: 'bg-emerald-50 text-emerald-800 border-emerald-200', filtro: 'ACTIVA' },
-          { title: 'Pausadas', hint: 'En espera operativa', count: c.pausadas, accent: 'border-l-purple-600', badgeCls: 'bg-purple-50 text-purple-800 border-purple-200', filtro: 'PAUSADA' },
-          { title: 'Mis Solicitadas', hint: 'Historial de reportes', count: c.misSolicitadas, accent: 'border-l-slate-600', badgeCls: 'bg-slate-100 text-slate-700 border-slate-200', filtro: 'TODOS' }
+          { title: 'Por Aceptar', hint: 'Asignadas por recibir', count: c.porAceptar, icon: iconSvgs.assign, iconCls: 'bg-amber-50 text-amber-700 border-amber-200', filtro: 'PENDIENTE' },
+          { title: 'Mis Activas', hint: 'En desarrollo o análisis', count: c.activas, icon: iconSvgs.active, iconCls: 'bg-emerald-50 text-emerald-700 border-emerald-200', filtro: 'ACTIVA' },
+          { title: 'Pausadas', hint: 'En espera operativa', count: c.pausadas, icon: iconSvgs.pause, iconCls: 'bg-slate-100 text-slate-700 border-slate-200', filtro: 'PAUSADA' },
+          { title: 'Mis Solicitadas', hint: 'Historial de reportes', count: c.misSolicitadas, icon: iconSvgs.list, iconCls: 'bg-slate-100 text-slate-700 border-slate-200', filtro: 'TODOS' }
         ]
       };
       const cards = cardsByRol[rol] || cardsByRol.DEFAULT;
       const efPct = Math.max(0, Math.min(100, Number(kpis.eficaciaPct) || 0));
       const p5sPct = Math.max(0, Math.min(100, Number(kpis.promedio5s) || 0));
       const p5sLabel = p5sPct >= 85 ? 'Nivel Óptimo' : p5sPct >= 65 ? 'En Rango' : 'Requiere Foco';
+      const totalReg = sncData.hallazgos.length;
 
       container.innerHTML = `
         <section class="bg-white rounded-xl border border-slate-200 p-5 mb-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -216,16 +225,16 @@
         <section aria-label="Indicadores operativos por rol" class="mb-6">
           <div class="flex items-center justify-between mb-2.5">
             <h2 class=" text-[11px] font-bold uppercase tracking-widest text-slate-600">Flujo de Atención Inmediata</h2>
-            <span class=" text-[11px] text-slate-600">${sncData.hallazgos.length} registros en bandeja</span>
+            <span class=" text-[11px] text-slate-600">${totalReg} ${totalReg === 1 ? 'registro' : 'registros'} en bandeja</span>
           </div>
           <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
             ${cards.map(card => `
               <button type="button" data-dash-filter="${escapeHtml(card.filtro)}"
-                class="group text-left bg-white rounded-xl p-4 border border-slate-200 border-l-4 ${card.accent} shadow-sm hover:shadow-md hover:border-slate-300 transition flex flex-col justify-between">
+                class="group text-left bg-white rounded-xl p-4 border border-slate-200 shadow-sm hover:shadow-md hover:border-slate-300 transition flex flex-col justify-between">
                 <div>
-                  <div class="flex items-center justify-between gap-2">
-                    <span class=" text-[11px] font-bold uppercase tracking-wider text-slate-700">${escapeHtml(card.title)}</span>
-                    <span class="w-2 h-2 rounded-full border ${card.badgeCls}" aria-hidden="true"></span>
+                  <div class="flex items-start justify-between gap-2">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-700 leading-snug">${escapeHtml(card.title)}</span>
+                    <span class="w-8 h-8 rounded-lg border ${card.iconCls} flex items-center justify-center shrink-0">${card.icon}</span>
                   </div>
                   <span class="block text-3xl font-extrabold font-mono-code text-slate-900 mt-2">${card.count}</span>
                   <span class="block text-xs text-slate-600 mt-1">${escapeHtml(card.hint)}</span>
@@ -239,17 +248,17 @@
           </div>
         </section>
 
-        <section aria-label="Instrumentación ejecutiva SGC" class="mb-6">
+        <section aria-label="Indicadores ejecutivos de calidad" class="mb-6">
           <div class="flex items-center justify-between mb-2.5">
-            <h2 class=" text-[11px] font-bold uppercase tracking-widest text-slate-600">Instrumentación Ejecutiva SGC §10.2</h2>
-            <span class=" text-[11px] text-slate-600">Telemetría Consolidada</span>
+            <h2 class="text-[11px] font-bold uppercase tracking-widest text-slate-600">Indicadores Ejecutivos de Calidad</h2>
+            <span class="text-[11px] text-slate-600">Telemetría Consolidada</span>
           </div>
           <div class="grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-4">
             <div class="bg-slate-900 text-white rounded-xl border border-slate-800 p-5 shadow-md flex flex-col justify-between">
               <div>
                 <div class="flex items-center justify-between pb-2.5 border-b border-slate-800">
                   <p class=" text-[11px] font-bold uppercase tracking-wider text-slate-300">Eficacia de Cierres</p>
-                  <span class=" text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">ISO §10.2</span>
+                  <span class=" text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">ISO 9001</span>
                 </div>
                 <div class="mt-3 flex items-center justify-between gap-3">
                   <div>
