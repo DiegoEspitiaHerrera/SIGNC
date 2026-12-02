@@ -54,13 +54,14 @@
   function renderEstadoBadge(estado) {
     const safe = escapeHtml(estado || '');
     const map = {
-      PENDIENTE: 'bg-amber-50 text-amber-800 border-amber-300',
-      ACTIVA: 'bg-sky-50 text-sky-800 border-sky-300',
-      PAUSADA: 'bg-purple-50 text-purple-800 border-purple-300',
-      CERRADA: 'bg-emerald-50 text-emerald-800 border-emerald-300',
-      ANULADA: 'bg-slate-100 text-slate-600 border-slate-300'
+      PENDIENTE: { cls: 'bg-amber-50 text-amber-900 border-amber-300', dot: 'bg-amber-600' },
+      ACTIVA: { cls: 'bg-sky-50 text-sky-900 border-sky-300', dot: 'bg-sky-600' },
+      PAUSADA: { cls: 'bg-purple-50 text-purple-900 border-purple-300', dot: 'bg-purple-600' },
+      CERRADA: { cls: 'bg-emerald-50 text-emerald-900 border-emerald-300', dot: 'bg-emerald-600' },
+      ANULADA: { cls: 'bg-slate-100 text-slate-700 border-slate-300', dot: 'bg-slate-500' }
     };
-    return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${map[estado] || 'bg-slate-100 text-slate-700 border-slate-300'}">${safe}</span>`;
+    const cfg = map[estado] || { cls: 'bg-slate-100 text-slate-800 border-slate-300', dot: 'bg-slate-500' };
+    return `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md font-mono-code text-[11px] font-bold uppercase tracking-wide border ${cfg.cls}"><span class="w-1.5 h-1.5 rounded-full ${cfg.dot}" aria-hidden="true"></span>${safe}</span>`;
   }
 
   const ApiClient = {
@@ -114,20 +115,33 @@
     const live = document.getElementById('ariaLiveRegion');
     if (!region) return;
 
-    const colors = {
-      info: 'bg-slate-900 text-white border-slate-700',
-      success: 'bg-emerald-700 text-white border-emerald-600',
-      error: 'bg-rose-700 text-white border-rose-600'
+    const styles = {
+      info: { box: 'bg-slate-900 text-white border-slate-700', tag: 'INFO' },
+      success: { box: 'bg-emerald-800 text-white border-emerald-600', tag: 'OK' },
+      error: { box: 'bg-rose-800 text-white border-rose-600', tag: 'ERROR' }
     };
+    const st = styles[type] || styles.info;
 
     const toast = document.createElement('div');
-    toast.className = `toast-item flex items-center justify-between gap-3 px-4 py-3 rounded-xl shadow-xl border text-sm font-medium ${colors[type] || colors.info}`;
+    toast.className = `toast-item flex items-center justify-between gap-3 px-4 py-3 rounded-xl shadow-xl border text-sm font-medium ${st.box}`;
+
+    const leftWrap = document.createElement('div');
+    leftWrap.className = 'flex items-center gap-2.5 min-w-0';
+
+    const tagSpan = document.createElement('span');
+    tagSpan.className = 'font-mono-code text-[10px] font-bold px-1.5 py-0.5 rounded bg-white/15 text-white shrink-0';
+    tagSpan.setAttribute('aria-hidden', 'true');
+    tagSpan.textContent = st.tag;
 
     const textSpan = document.createElement('span');
     textSpan.textContent = String(message || '');
+
+    leftWrap.appendChild(tagSpan);
+    leftWrap.appendChild(textSpan);
+
     const closeBtn = document.createElement('button');
     closeBtn.type = 'button';
-    closeBtn.className = 'text-white/80 hover:text-white font-bold px-2 py-1 rounded';
+    closeBtn.className = 'text-white/90 hover:text-white font-bold px-2 py-1 rounded-lg hover:bg-white/10 shrink-0';
     closeBtn.setAttribute('aria-label', 'Cerrar notificación');
     closeBtn.textContent = '×';
 
@@ -139,7 +153,7 @@
     };
     closeBtn.addEventListener('click', dismiss);
 
-    toast.appendChild(textSpan);
+    toast.appendChild(leftWrap);
     toast.appendChild(closeBtn);
     region.appendChild(toast);
 
@@ -169,9 +183,10 @@
     AppState.lastTriggerEl = document.activeElement;
 
     dialog.innerHTML = `
-      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between gap-3">
-        <h1 id="modalTitle" class="font-bold text-base">${escapeHtml(title)}</h1>
-        <button type="button" data-dialog-close aria-label="Cerrar ventana" class="text-slate-300 hover:text-white text-xl font-bold px-2 py-1 rounded-lg">×</button>
+      <div class="h-1 bg-amber-500 w-full"></div>
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between gap-3 border-b border-slate-800">
+        <h1 id="modalTitle" class="font-bold text-base tracking-tight">${escapeHtml(title)}</h1>
+        <button type="button" data-dialog-close aria-label="Cerrar ventana" class="text-slate-300 hover:text-white hover:bg-slate-800 text-xl font-bold px-2.5 py-1 rounded-lg transition">×</button>
       </div>
       <div id="modalBodySlot"></div>
     `;
@@ -207,10 +222,15 @@
   window.addEventListener('DOMContentLoaded', () => {
     const dialog = document.getElementById('modalRoot');
     if (dialog) {
-      // Fallback light-dismiss en clic sobre el backdrop para navegadores sin closedby="any"
-      dialog.addEventListener('click', (e) => {
-        if (e.target === dialog) closeModal();
-      });
+      if (!('closedBy' in HTMLDialogElement.prototype)) {
+        const outside = (e) => {
+          const r = dialog.getBoundingClientRect();
+          return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+        };
+        let pressedOutside = false;
+        dialog.addEventListener('pointerdown', (e) => { pressedOutside = outside(e); });
+        dialog.addEventListener('pointerup', (e) => { if (pressedOutside && outside(e)) closeModal(); });
+      }
       dialog.addEventListener('cancel', () => {
         if (AppState.lastTriggerEl && typeof AppState.lastTriggerEl.focus === 'function') {
           setTimeout(() => AppState.lastTriggerEl.focus(), 0);

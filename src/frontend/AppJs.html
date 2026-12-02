@@ -10,6 +10,17 @@
     'admin-salud': 'Salud BD y Logs — SIGNC'
   };
 
+  const VIEW_BREADCRUMBS = {
+    dashboard: 'Panel Operativo Central',
+    snc: 'Salidas No Conformes y Mejoras',
+    auditorias: 'Auditorías 5S e ISO',
+    futuros: 'Mapa de Módulos (Olas 1–3)',
+    'admin-console': 'Consola Global de Plataforma',
+    'admin-empresas': 'Empresas y Estructura',
+    'admin-catalogos': 'Catálogos Globales',
+    'admin-salud': 'Salud de Plataforma y Logs'
+  };
+
   async function handleLoginSubmit(event) {
     event.preventDefault();
     const usuario = document.getElementById('loginUsuario').value.trim();
@@ -84,11 +95,22 @@
     const u = AppState.user;
     const isGlobalAdmin = u.rol === 'ADMIN';
     const empName = isGlobalAdmin ? 'Plataforma Multi-Empresa' : (AppState.empresa ? AppState.empresa.nombre : '');
+    const rolLabel = isGlobalAdmin ? 'ADMIN GLOBAL' : u.rol;
+
     document.getElementById('sidebarEmpresa').textContent = empName;
     document.getElementById('sidebarUserName').textContent = u.nombre;
-    document.getElementById('sidebarUserRol').textContent = isGlobalAdmin ? 'ADMIN GLOBAL' : u.rol;
+    document.getElementById('sidebarUserRol').textContent = rolLabel;
     document.getElementById('mobileEmpresa').textContent = empName;
     document.getElementById('mobileUserRol').textContent = isGlobalAdmin ? 'GLOBAL' : u.rol;
+
+    const topCtx = document.getElementById('topbarContextEmpresa');
+    const topName = document.getElementById('topbarUserName');
+    const topRol = document.getElementById('topbarUserRol');
+    const navLabel = document.getElementById('sidebarNavLabel');
+    if (topCtx) topCtx.textContent = empName || 'SIGNC';
+    if (topName) topName.textContent = u.nombre;
+    if (topRol) topRol.textContent = rolLabel;
+    if (navLabel) navLabel.textContent = isGlobalAdmin ? 'Plataforma Global' : 'Módulos Operativos';
 
     document.getElementById('navEmpresa').classList.toggle('hidden', isGlobalAdmin);
     document.getElementById('navGlobalAdmin').classList.toggle('hidden', !isGlobalAdmin);
@@ -99,21 +121,25 @@
   async function navigateTo(view) {
     AppState.currentView = view;
     document.title = VIEW_TITLES[view] || 'SIGNC — Gestión de Calidad';
+    const topBc = document.getElementById('topbarBreadcrumb');
+    if (topBc) topBc.textContent = VIEW_BREADCRUMBS[view] || 'SIGNC';
 
     document.querySelectorAll('.nav-btn').forEach((btn) => {
       const active = btn.getAttribute('data-nav') === view;
       if (active) btn.setAttribute('aria-current', 'page');
       else btn.removeAttribute('aria-current');
-      btn.className = `nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition ${
-        active ? 'bg-slate-800 text-amber-400 border-l-4 border-amber-500' : 'text-slate-300 hover:bg-slate-800/60 hover:text-white'
+      btn.className = `nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm transition ${
+        active
+          ? 'bg-slate-800 text-amber-400 font-semibold border-l-4 border-amber-500 shadow-sm'
+          : 'text-slate-300 font-medium hover:bg-slate-900 hover:text-white'
       }`;
     });
     document.querySelectorAll('.nav-btn-mobile').forEach((btn) => {
       const active = btn.getAttribute('data-nav') === view;
       if (active) btn.setAttribute('aria-current', 'page');
       else btn.removeAttribute('aria-current');
-      btn.className = `nav-btn-mobile py-2 rounded-lg text-[11px] font-semibold text-center ${
-        active ? 'bg-slate-800 text-amber-400' : 'text-slate-300'
+      btn.className = `nav-btn-mobile py-2 rounded-lg text-[11px] font-semibold text-center transition ${
+        active ? 'bg-slate-800 text-amber-400 border border-slate-700' : 'text-slate-300'
       }`;
     });
 
@@ -138,7 +164,7 @@
   }
 
   async function renderDashboard(container) {
-    container.innerHTML = '<div class="bg-white rounded-2xl p-8 border border-slate-200 text-center text-sm text-slate-600">Cargando tablero de calidad...</div>';
+    container.innerHTML = '<div class="bg-white rounded-xl p-8 border border-slate-200 text-center text-sm text-slate-600 shadow-sm">Cargando tablero de calidad...</div>';
     try {
       const [sncData, kpis] = await Promise.all([
         ApiClient.call('apiGetSncDashboard', AppState.token),
@@ -150,97 +176,173 @@
 
       const cardsByRol = {
         GERENCIA: [
-          { title: 'Por Asignar', count: c.porAsignar, accent: 'border-l-amber-500', filtro: 'PENDIENTE' },
-          { title: 'Por Revisar (Cierre)', count: c.porRevisar, accent: 'border-l-sky-500', filtro: 'ACTIVA' },
-          { title: 'Activas en Planta', count: c.activas, accent: 'border-l-emerald-500', filtro: 'ACTIVA' },
-          { title: 'Pausadas', count: c.pausadas, accent: 'border-l-purple-500', filtro: 'PAUSADA' }
+          { title: 'Por Asignar', hint: 'Requiere designación técnica', count: c.porAsignar, accent: 'border-l-amber-500', badgeCls: 'bg-amber-50 text-amber-800 border-amber-200', filtro: 'PENDIENTE' },
+          { title: 'Por Revisar (Cierre)', hint: 'Validación gerencial', count: c.porRevisar, accent: 'border-l-sky-600', badgeCls: 'bg-sky-50 text-sky-800 border-sky-200', filtro: 'ACTIVA' },
+          { title: 'Activas en Planta', hint: 'En análisis o ejecución', count: c.activas, accent: 'border-l-emerald-600', badgeCls: 'bg-emerald-50 text-emerald-800 border-emerald-200', filtro: 'ACTIVA' },
+          { title: 'Pausadas', hint: 'En espera operativa', count: c.pausadas, accent: 'border-l-purple-600', badgeCls: 'bg-purple-50 text-purple-800 border-purple-200', filtro: 'PAUSADA' }
         ],
         COORDINADOR: [
-          { title: 'Por Aceptar', count: c.porAceptar, accent: 'border-l-amber-500', filtro: 'PENDIENTE' },
-          { title: 'Por Asignar', count: c.porAsignar, accent: 'border-l-sky-500', filtro: 'PENDIENTE' },
-          { title: 'Activas de mi Área', count: c.activas, accent: 'border-l-emerald-500', filtro: 'ACTIVA' },
-          { title: 'Mis Solicitadas', count: c.misSolicitadas, accent: 'border-l-slate-500', filtro: 'TODOS' }
+          { title: 'Por Aceptar', hint: 'Pendientes de recepción', count: c.porAceptar, accent: 'border-l-amber-500', badgeCls: 'bg-amber-50 text-amber-800 border-amber-200', filtro: 'PENDIENTE' },
+          { title: 'Por Asignar', hint: 'Requiere responsable', count: c.porAsignar, accent: 'border-l-sky-600', badgeCls: 'bg-sky-50 text-sky-800 border-sky-200', filtro: 'PENDIENTE' },
+          { title: 'Activas de mi Área', hint: 'Seguimiento en curso', count: c.activas, accent: 'border-l-emerald-600', badgeCls: 'bg-emerald-50 text-emerald-800 border-emerald-200', filtro: 'ACTIVA' },
+          { title: 'Mis Solicitadas', hint: 'Reportadas por mí', count: c.misSolicitadas, accent: 'border-l-slate-600', badgeCls: 'bg-slate-100 text-slate-700 border-slate-200', filtro: 'TODOS' }
         ],
         DEFAULT: [
-          { title: 'Por Aceptar', count: c.porAceptar, accent: 'border-l-amber-500', filtro: 'PENDIENTE' },
-          { title: 'Mis Activas', count: c.activas, accent: 'border-l-emerald-500', filtro: 'ACTIVA' },
-          { title: 'Pausadas', count: c.pausadas, accent: 'border-l-purple-500', filtro: 'PAUSADA' },
-          { title: 'Mis Solicitadas', count: c.misSolicitadas, accent: 'border-l-slate-500', filtro: 'TODOS' }
+          { title: 'Por Aceptar', hint: 'Asignadas por recibir', count: c.porAceptar, accent: 'border-l-amber-500', badgeCls: 'bg-amber-50 text-amber-800 border-amber-200', filtro: 'PENDIENTE' },
+          { title: 'Mis Activas', hint: 'En desarrollo o análisis', count: c.activas, accent: 'border-l-emerald-600', badgeCls: 'bg-emerald-50 text-emerald-800 border-emerald-200', filtro: 'ACTIVA' },
+          { title: 'Pausadas', hint: 'En espera operativa', count: c.pausadas, accent: 'border-l-purple-600', badgeCls: 'bg-purple-50 text-purple-800 border-purple-200', filtro: 'PAUSADA' },
+          { title: 'Mis Solicitadas', hint: 'Historial de reportes', count: c.misSolicitadas, accent: 'border-l-slate-600', badgeCls: 'bg-slate-100 text-slate-700 border-slate-200', filtro: 'TODOS' }
         ]
       };
       const cards = cardsByRol[rol] || cardsByRol.DEFAULT;
+      const efPct = Math.max(0, Math.min(100, Number(kpis.eficaciaPct) || 0));
+      const p5sPct = Math.max(0, Math.min(100, Number(kpis.promedio5s) || 0));
+      const p5sLabel = p5sPct >= 85 ? 'Nivel Óptimo' : p5sPct >= 65 ? 'En Rango' : 'Requiere Foco';
 
       container.innerHTML = `
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
-          <div>
+        <section class="bg-white rounded-xl border border-slate-200 p-5 mb-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="min-w-0">
+            <p class="font-mono-code text-[11px] font-semibold uppercase tracking-wider text-amber-800 mb-1">Panel Operativo · Control de Calidad</p>
             <h1 class="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight">Hola, ${escapeHtml(AppState.user.nombre)}</h1>
-            <p class="text-xs text-slate-600">Panel operativo · <strong>${escapeHtml(AppState.empresa.nombre)}</strong> · Rol: <span class="font-semibold text-amber-800">${escapeHtml(rol)}</span></p>
+            <p class="text-xs text-slate-600 mt-1">Empresa: <strong class="text-slate-800">${escapeHtml(AppState.empresa.nombre)}</strong> · Rol activo: <span class="font-mono-code font-bold text-amber-800">${escapeHtml(rol)}</span></p>
           </div>
           <button type="button" id="dashQuickCreateBtn"
-            class="px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold rounded-xl text-sm shadow-sm transition">
-            + Reportar NC / Mejora
+            class="px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold rounded-lg text-sm shadow-sm transition inline-flex items-center justify-center gap-2 shrink-0 border border-amber-600/30">
+            <span aria-hidden="true" class="font-extrabold text-base leading-none">+</span>
+            <span>Reportar NC / Mejora</span>
           </button>
-        </div>
+        </section>
 
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4 mb-6">
-          ${cards.map(card => `
-            <button type="button" data-dash-filter="${escapeHtml(card.filtro)}"
-              class="text-left bg-white rounded-2xl p-4 border border-slate-200 border-l-4 ${card.accent} shadow-sm hover:shadow-md transition">
-              <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-600">${escapeHtml(card.title)}</span>
-              <span class="block text-3xl font-extrabold font-mono-code text-slate-900 mt-2">${card.count}</span>
+        <section aria-label="Indicadores operativos por rol" class="mb-6">
+          <div class="flex items-center justify-between mb-2.5">
+            <h2 class="font-mono-code text-[11px] font-bold uppercase tracking-widest text-slate-600">Flujo de Atención Inmediata</h2>
+            <span class="font-mono-code text-[11px] text-slate-600">${sncData.hallazgos.length} registros en bandeja</span>
+          </div>
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+            ${cards.map(card => `
+              <button type="button" data-dash-filter="${escapeHtml(card.filtro)}"
+                class="group text-left bg-white rounded-xl p-4 border border-slate-200 border-l-4 ${card.accent} shadow-sm hover:shadow-md hover:border-slate-300 transition flex flex-col justify-between">
+                <div>
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-mono-code text-[11px] font-bold uppercase tracking-wider text-slate-700">${escapeHtml(card.title)}</span>
+                    <span class="w-2 h-2 rounded-full border ${card.badgeCls}" aria-hidden="true"></span>
+                  </div>
+                  <span class="block text-3xl font-extrabold font-mono-code text-slate-900 mt-2">${card.count}</span>
+                  <span class="block text-xs text-slate-600 mt-1">${escapeHtml(card.hint)}</span>
+                </div>
+                <span class="mt-3 pt-2 border-t border-slate-100 font-mono-code text-[11px] font-semibold text-slate-700 group-hover:text-amber-800 flex items-center justify-between">
+                  <span>Ver bandeja</span>
+                  <span aria-hidden="true">→</span>
+                </span>
+              </button>
+            `).join('')}
+          </div>
+        </section>
+
+        <section aria-label="Instrumentación ejecutiva SGC" class="mb-6">
+          <div class="flex items-center justify-between mb-2.5">
+            <h2 class="font-mono-code text-[11px] font-bold uppercase tracking-widest text-slate-600">Instrumentación Ejecutiva SGC §10.2</h2>
+            <span class="font-mono-code text-[11px] text-slate-600">Telemetría Consolidada</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-4">
+            <div class="bg-slate-900 text-white rounded-xl border border-slate-800 p-5 shadow-md flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between pb-2.5 border-b border-slate-800">
+                  <p class="font-mono-code text-[11px] font-bold uppercase tracking-wider text-slate-300">Eficacia de Cierres</p>
+                  <span class="font-mono-code text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">ISO §10.2</span>
+                </div>
+                <div class="mt-3 flex items-center justify-between gap-3">
+                  <div>
+                    <p class="text-3xl font-extrabold font-mono-code text-emerald-400">${efPct}%</p>
+                    <p class="text-xs text-slate-300 mt-1">${kpis.cerradas} cerradas de ${kpis.totalHallazgos}</p>
+                  </div>
+                  <div class="relative w-14 h-14 flex items-center justify-center shrink-0" aria-hidden="true">
+                    <svg class="w-full h-full -rotate-90" viewBox="0 0 36 36">
+                      <path class="text-slate-800" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="currentColor" stroke-width="3.5"></path>
+                      <path class="text-emerald-400" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" fill="none" stroke="currentColor" stroke-dasharray="${efPct}, 100" stroke-linecap="round" stroke-width="3.5"></path>
+                    </svg>
+                    <span class="absolute font-mono-code text-[10px] font-bold text-slate-200">${efPct}%</span>
+                  </div>
+                </div>
+              </div>
+              <div class="mt-4 pt-2.5 border-t border-slate-800 flex items-center justify-between font-mono-code text-[11px] text-slate-300">
+                <span>Meta SGC: ≥ 85%</span>
+                <span class="${efPct >= 85 ? 'text-emerald-300' : 'text-amber-300'} font-semibold">${efPct >= 85 ? 'En meta' : 'Seguimiento'}</span>
+              </div>
+            </div>
+
+            <div class="bg-slate-900 text-white rounded-xl border border-slate-800 p-5 shadow-md flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between pb-2.5 border-b border-slate-800">
+                  <p class="font-mono-code text-[11px] font-bold uppercase tracking-wider text-slate-300">Costo No Calidad</p>
+                  <span class="font-mono-code text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">COPQ</span>
+                </div>
+                <div class="mt-3">
+                  <p class="text-3xl font-extrabold font-mono-code text-amber-400">$${Number(kpis.totalCosto || 0).toLocaleString()}</p>
+                  <p class="text-xs text-slate-300 mt-1">Acumulado registrado en expedientes</p>
+                </div>
+              </div>
+              <div class="mt-4 pt-2.5 border-t border-slate-800 flex items-center justify-between font-mono-code text-[11px] text-slate-300">
+                <span>Impacto financiero</span>
+                <span class="text-amber-300 font-semibold">Trazabilidad directa</span>
+              </div>
+            </div>
+
+            <button type="button" id="dashGoAudBtn" class="text-left bg-slate-900 text-white rounded-xl border border-slate-800 p-5 shadow-md hover:bg-slate-800/95 hover:border-slate-700 transition flex flex-col justify-between">
+              <div class="w-full">
+                <div class="flex items-center justify-between pb-2.5 border-b border-slate-800">
+                  <span class="font-mono-code text-[11px] font-bold uppercase tracking-wider text-slate-300">Promedio Global 5S</span>
+                  <span class="font-mono-code text-[10px] font-bold px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/30">5S</span>
+                </div>
+                <div class="mt-3 flex items-baseline justify-between gap-2">
+                  <span class="text-3xl font-extrabold font-mono-code text-sky-400">${p5sPct}%</span>
+                  <span class="font-mono-code text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-800 text-slate-200 border border-slate-700">${p5sLabel}</span>
+                </div>
+                <div class="w-full bg-slate-800 h-1.5 rounded-full mt-2.5 overflow-hidden">
+                  <div class="bg-sky-400 h-1.5 rounded-full" style="width: ${p5sPct}%"></div>
+                </div>
+                <span class="block text-xs text-slate-300 mt-2">${kpis.totalAuditorias} auditorías finalizadas</span>
+              </div>
+              <div class="w-full mt-4 pt-2.5 border-t border-slate-800 flex items-center justify-between font-mono-code text-[11px] text-sky-300">
+                <span>Abrir módulo 5S</span>
+                <span aria-hidden="true">→</span>
+              </div>
             </button>
-          `).join('')}
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-4 mb-6">
-          <div class="bg-slate-900 text-white rounded-2xl p-4 flex items-center justify-between">
-            <div>
-              <p class="text-[11px] font-bold uppercase tracking-wider text-slate-300">Eficacia de Cierres</p>
-              <p class="text-2xl font-extrabold font-mono-code text-emerald-400 mt-1">${kpis.eficaciaPct}%</p>
-              <p class="text-[11px] text-slate-300">${kpis.cerradas} cerradas de ${kpis.totalHallazgos}</p>
-            </div>
-            <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300">ISO §10.2</span>
           </div>
-          <div class="bg-slate-900 text-white rounded-2xl p-4 flex items-center justify-between">
-            <div>
-              <p class="text-[11px] font-bold uppercase tracking-wider text-slate-300">Costo No Calidad</p>
-              <p class="text-2xl font-extrabold font-mono-code text-amber-400 mt-1">$${Number(kpis.totalCosto || 0).toLocaleString()}</p>
-              <p class="text-[11px] text-slate-300">Acumulado registrado</p>
-            </div>
-            <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300">COPQ</span>
-          </div>
-          <button type="button" id="dashGoAudBtn" class="text-left bg-slate-900 text-white rounded-2xl p-4 flex items-center justify-between hover:bg-slate-800 transition">
-            <div>
-              <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-300">Promedio Global 5S</span>
-              <span class="block text-2xl font-extrabold font-mono-code text-sky-400 mt-1">${kpis.promedio5s}%</span>
-              <span class="block text-[11px] text-slate-300">${kpis.totalAuditorias} auditorías finalizadas</span>
-            </div>
-            <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-300">5S</span>
-          </button>
-        </div>
+        </section>
 
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-          <div class="flex items-center justify-between mb-3">
-            <h2 class="font-bold text-slate-900 text-sm">Expedientes Recientes</h2>
-            <button type="button" id="dashSeeAllBtn" class="text-xs font-bold text-amber-700 hover:text-amber-800">Ver todos →</button>
+        <section class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 bg-slate-50/80 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="font-bold text-slate-900 text-sm">Expedientes Recientes</h2>
+              <p class="text-xs text-slate-600">Últimos hallazgos registrados con fase y estado SGC actual.</p>
+            </div>
+            <button type="button" id="dashSeeAllBtn" class="font-mono-code text-xs font-bold text-amber-800 hover:text-amber-900 px-3 py-1.5 rounded-lg border border-amber-200 bg-amber-50 hover:bg-amber-100 transition">Ver todos →</button>
           </div>
           ${sncData.hallazgos.length === 0 ? `
-            <p class="text-sm text-slate-600 py-4">Aún no hay Salidas No Conformes registradas. Usa el botón <strong>+ Reportar NC / Mejora</strong> para crear la primera.</p>
+            <p class="text-sm text-slate-600 p-6">Aún no hay Salidas No Conformes registradas. Usa el botón <strong>+ Reportar NC / Mejora</strong> para crear la primera.</p>
           ` : `
             <div class="divide-y divide-slate-100">
               ${sncData.hallazgos.slice(0, 5).map(h => `
                 <button type="button" data-dash-open="${escapeHtml(h.id)}"
-                  class="w-full text-left py-3 flex items-center justify-between gap-3 hover:bg-slate-50 px-2 rounded-xl transition">
+                  class="w-full text-left px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 hover:bg-slate-50 transition">
                   <div class="min-w-0">
-                    <p class="text-sm font-semibold text-slate-800 truncate"><span class="font-mono-code text-xs text-slate-600 mr-2">${escapeHtml(h.consecutivo)}</span>${escapeHtml(h.resumen_solicitud)}</p>
-                    <p class="text-xs text-slate-600">${escapeHtml(getAreaName(h.area_asignada_id))} · ${escapeHtml(h.fase_actual)}</p>
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="font-mono-code text-xs font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-200">${escapeHtml(h.consecutivo)}</span>
+                      <p class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(h.resumen_solicitud)}</p>
+                    </div>
+                    <p class="text-xs text-slate-600 mt-1">
+                      Área: <strong class="text-slate-700">${escapeHtml(getAreaName(h.area_asignada_id))}</strong> · Fase: <span class="font-mono-code font-semibold text-slate-700">${escapeHtml(h.fase_actual)}</span>
+                    </p>
                   </div>
-                  ${renderEstadoBadge(h.estado_actual)}
+                  <div class="shrink-0 self-start sm:self-center">
+                    ${renderEstadoBadge(h.estado_actual)}
+                  </div>
                 </button>
               `).join('')}
             </div>
           `}
-        </div>
+        </section>
       `;
 
       document.getElementById('dashQuickCreateBtn').addEventListener('click', async () => {
@@ -268,32 +370,54 @@
 
   function renderFutureRoadmap() {
     return `
-      <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
-        <h1 class="text-xl font-extrabold text-slate-900">Módulos Escalables (Olas 1–3)</h1>
+      <div class="space-y-5">
+        <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm">
+          <p class="font-mono-code text-[11px] font-semibold uppercase tracking-wider text-amber-800 mb-1">Arquitectura Modular SIGNC</p>
+          <h1 class="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight">Módulos Escalables (Olas 1–3)</h1>
+          <p class="text-xs text-slate-600 mt-1">Hoja de ruta de expansión del Sistema Integral de Gestión de Calidad sobre la arquitectura base.</p>
+        </div>
         <div class="grid md:grid-cols-3 gap-4 text-sm">
-          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
-            <h2 class="font-bold text-amber-800 mb-2">Ola 1 — Corto Plazo</h2>
-            <ul class="list-disc pl-4 space-y-1 text-slate-700">
-              <li>Metrología y Calibración</li>
-              <li>Recepción MP y Proveedores</li>
-              <li>PQRS / Reclamos de Clientes</li>
-            </ul>
-          </div>
-          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
-            <h2 class="font-bold text-sky-800 mb-2">Ola 2 — Mediano Plazo</h2>
-            <ul class="list-disc pl-4 space-y-1 text-slate-700">
-              <li>Indicadores y Costos (COPQ)</li>
-              <li>Control Documental e Instructivos</li>
-              <li>Inspección en Proceso y PT</li>
-            </ul>
-          </div>
-          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
-            <h2 class="font-bold text-slate-800 mb-2">Ola 3 — Largo Plazo</h2>
-            <ul class="list-disc pl-4 space-y-1 text-slate-700">
-              <li>Competencias y Calificación</li>
-              <li>Mantenimiento Preventivo (Calidad)</li>
-            </ul>
-          </div>
+          <article class="bg-white rounded-xl p-5 border border-slate-200 border-t-4 border-t-amber-500 shadow-sm flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="font-mono-code text-[11px] font-bold uppercase px-2 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-200">Ola 01</span>
+                <span class="font-mono-code text-[11px] text-slate-600">Corto Plazo</span>
+              </div>
+              <h2 class="font-bold text-slate-900 text-base mb-3">Aseguramiento y Metrología</h2>
+              <ul class="space-y-2 text-slate-700 text-xs">
+                <li class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 font-medium">Metrología y Calibración</li>
+                <li class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 font-medium">Recepción MP y Proveedores</li>
+                <li class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 font-medium">PQRS / Reclamos de Clientes</li>
+              </ul>
+            </div>
+          </article>
+          <article class="bg-white rounded-xl p-5 border border-slate-200 border-t-4 border-t-sky-600 shadow-sm flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="font-mono-code text-[11px] font-bold uppercase px-2 py-0.5 rounded bg-sky-50 text-sky-900 border border-sky-200">Ola 02</span>
+                <span class="font-mono-code text-[11px] text-slate-600">Mediano Plazo</span>
+              </div>
+              <h2 class="font-bold text-slate-900 text-base mb-3">Control Operativo y Costos</h2>
+              <ul class="space-y-2 text-slate-700 text-xs">
+                <li class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 font-medium">Indicadores y Costos (COPQ)</li>
+                <li class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 font-medium">Control Documental e Instructivos</li>
+                <li class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 font-medium">Inspección en Proceso y PT</li>
+              </ul>
+            </div>
+          </article>
+          <article class="bg-white rounded-xl p-5 border border-slate-200 border-t-4 border-t-slate-800 shadow-sm flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="font-mono-code text-[11px] font-bold uppercase px-2 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-300">Ola 03</span>
+                <span class="font-mono-code text-[11px] text-slate-600">Largo Plazo</span>
+              </div>
+              <h2 class="font-bold text-slate-900 text-base mb-3">Talento y Activos Críticos</h2>
+              <ul class="space-y-2 text-slate-700 text-xs">
+                <li class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 font-medium">Competencias y Calificación</li>
+                <li class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 font-medium">Mantenimiento Preventivo (Calidad)</li>
+              </ul>
+            </div>
+          </article>
         </div>
       </div>
     `;

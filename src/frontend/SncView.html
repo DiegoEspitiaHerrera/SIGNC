@@ -64,7 +64,7 @@
     async loadAndRender(container, presetEstado) {
       this.ensureDelegation(container);
       if (presetEstado) this.filter.estado = presetEstado;
-      container.innerHTML = '<div class="bg-white rounded-2xl p-8 border border-slate-200 text-center text-sm text-slate-600">Cargando expedientes...</div>';
+      container.innerHTML = '<div class="bg-white rounded-xl p-8 border border-slate-200 text-center text-sm text-slate-600 shadow-sm">Cargando expedientes...</div>';
       try {
         this.data = await ApiClient.call('apiGetSncDashboard', AppState.token);
         this.renderList(container);
@@ -76,34 +76,37 @@
     renderList(container) {
       this.ensureDelegation(container);
       container.innerHTML = `
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+        <div class="bg-white rounded-xl border border-slate-200 p-5 mb-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
+            <p class="font-mono-code text-[11px] font-semibold uppercase tracking-wider text-amber-800 mb-1">Registro Maestro SGC · ISO §10.2</p>
             <h1 class="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight">Salidas No Conformes y Mejoras</h1>
-            <p class="text-xs text-slate-600">Gestión de expedientes, análisis de causa raíz, planes de acción y costos.</p>
+            <p class="text-xs text-slate-600 mt-0.5">Gestión de expedientes, análisis de causa raíz, planes de acción y costos COPQ.</p>
           </div>
-          <button type="button" data-snc-action="open-create" class="px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold rounded-xl text-sm shadow-sm transition flex items-center justify-center gap-2">
-            + Nueva Solicitud
+          <button type="button" data-snc-action="open-create" class="px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold rounded-lg text-sm shadow-sm transition inline-flex items-center justify-center gap-2 shrink-0 border border-amber-600/30">
+            <span aria-hidden="true" class="font-extrabold text-base leading-none">+</span>
+            <span>Nueva Solicitud</span>
           </button>
         </div>
 
-        <search class="block bg-white rounded-2xl border border-slate-200 p-3.5 mb-4">
+        <search class="block bg-white rounded-xl border border-slate-200 p-3.5 mb-4 shadow-sm">
           <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-            <div>
+            <div class="relative">
               <label for="sncFilterSearch" class="visually-hidden">Buscar expedientes</label>
+              <svg aria-hidden="true" class="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
               <input id="sncFilterSearch" name="search" type="search" value="${escapeHtml(this.filter.search)}"
                 placeholder="Buscar consecutivo, resumen o área..."
-                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-slate-50 focus:bg-white focus:ring-2 focus:ring-amber-500" />
+                class="w-full pl-9 pr-3.5 py-2 rounded-lg border border-slate-300 text-sm bg-slate-50 text-slate-900 focus:bg-white focus:ring-2 focus:ring-amber-500/20 focus:border-amber-600" />
             </div>
             <div>
               <label for="sncFilterFase" class="visually-hidden">Filtrar por fase</label>
-              <select id="sncFilterFase" name="fase" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-slate-50">
+              <select id="sncFilterFase" name="fase" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm bg-slate-50 text-slate-800 font-medium focus:bg-white focus:border-amber-600">
                 <option value="TODAS" ${this.filter.fase === 'TODAS' ? 'selected' : ''}>Todas las Fases</option>
                 ${['SOLICITUD', 'ASIGNACION', 'DESARROLLO', 'ANALISIS', 'REVISION', 'FINALIZACION'].map(f => `<option value="${f}" ${this.filter.fase === f ? 'selected' : ''}>${f}</option>`).join('')}
               </select>
             </div>
             <div>
               <label for="sncFilterEstado" class="visually-hidden">Filtrar por estado</label>
-              <select id="sncFilterEstado" name="estado" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-slate-50">
+              <select id="sncFilterEstado" name="estado" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm bg-slate-50 text-slate-800 font-medium focus:bg-white focus:border-amber-600">
                 <option value="TODOS" ${this.filter.estado === 'TODOS' ? 'selected' : ''}>Todos los Estados</option>
                 ${['PENDIENTE', 'ACTIVA', 'PAUSADA', 'CERRADA', 'ANULADA'].map(e => `<option value="${e}" ${this.filter.estado === e ? 'selected' : ''}>${e}</option>`).join('')}
               </select>
@@ -144,46 +147,48 @@
 
       if (filtered.length === 0) {
         target.innerHTML = `
-          <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center">
-            <p class="text-sm font-semibold text-slate-700">No hay expedientes con los filtros actuales</p>
-            <p class="text-xs text-slate-600 mt-1">Crea una nueva solicitud o limpia los filtros.</p>
+          <div class="bg-white rounded-xl border border-slate-200 p-10 text-center shadow-sm">
+            <p class="text-sm font-bold text-slate-800">No hay expedientes con los filtros actuales</p>
+            <p class="text-xs text-slate-600 mt-1">Crea una nueva solicitud o limpia los criterios de búsqueda.</p>
           </div>
         `;
         return;
       }
 
       target.innerHTML = `
-        <div class="hidden md:block bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div tabindex="0" role="region" aria-labelledby="sncTableCaption" class="overflow-x-auto">
+        <div class="hidden md:block bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div tabindex="0" role="region" aria-labelledby="sncTableCaption" class="signc-table-region overflow-x-auto">
             <table class="w-full text-left border-collapse">
               <caption id="sncTableCaption" class="visually-hidden">Listado de Salidas No Conformes y Oportunidades de Mejora</caption>
               <thead>
-                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                <tr class="bg-slate-100 border-b-2 border-slate-900 font-mono-code text-[11px] font-bold uppercase tracking-wider text-slate-700">
                   <th scope="col" class="py-3 px-4">Consecutivo</th>
-                  <th scope="col" class="py-3 px-4">Resumen</th>
+                  <th scope="col" class="py-3 px-4">Resumen Técnico</th>
                   <th scope="col" class="py-3 px-4">Área / Responsable</th>
                   <th scope="col" class="py-3 px-4">Fase</th>
                   <th scope="col" class="py-3 px-4">Estado</th>
                   <th scope="col" class="py-3 px-4 text-right">Acción</th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-slate-100 text-sm">
+              <tbody class="divide-y divide-slate-200/70 text-sm">
                 ${filtered.map(h => `
-                  <tr class="hover:bg-slate-50 transition">
-                    <th scope="row" class="py-3 px-4 font-mono-code font-semibold text-slate-900 whitespace-nowrap">${escapeHtml(h.consecutivo)}</th>
-                    <td class="py-3 px-4">
-                      <p class="font-medium text-slate-800 line-clamp-1">${escapeHtml(h.resumen_solicitud)}</p>
-                      <span class="text-[11px] text-slate-600">${escapeHtml(h.tipo_hallazgo)} · ${escapeHtml(String(h.fecha_deteccion || '').substring(0, 10))}</span>
+                  <tr class="hover:bg-slate-50/90 transition">
+                    <th scope="row" class="py-3.5 px-4 font-mono-code text-xs font-bold text-slate-900 whitespace-nowrap">${escapeHtml(h.consecutivo)}</th>
+                    <td class="py-3.5 px-4">
+                      <p class="font-semibold text-slate-900 line-clamp-1">${escapeHtml(h.resumen_solicitud)}</p>
+                      <span class="font-mono-code text-[11px] text-slate-600">${escapeHtml(h.tipo_hallazgo)} · ${escapeHtml(String(h.fecha_deteccion || '').substring(0, 10))}</span>
                     </td>
-                    <td class="py-3 px-4 text-xs">
-                      <p class="font-semibold text-slate-700">${escapeHtml(getAreaName(h.area_asignada_id))}</p>
+                    <td class="py-3.5 px-4 text-xs">
+                      <p class="font-semibold text-slate-800">${escapeHtml(getAreaName(h.area_asignada_id))}</p>
                       <p class="text-slate-600">${escapeHtml(getUserName(h.responsable_actual_id))}</p>
                     </td>
-                    <td class="py-3 px-4 text-xs font-semibold text-slate-700">${escapeHtml(h.fase_actual)}</td>
-                    <td class="py-3 px-4">${renderEstadoBadge(h.estado_actual)}</td>
-                    <td class="py-3 px-4 text-right">
+                    <td class="py-3.5 px-4">
+                      <span class="inline-block font-mono-code text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-200">${escapeHtml(h.fase_actual)}</span>
+                    </td>
+                    <td class="py-3.5 px-4">${renderEstadoBadge(h.estado_actual)}</td>
+                    <td class="py-3.5 px-4 text-right">
                       <button type="button" data-snc-action="open-detail" data-id="${escapeHtml(h.id)}" aria-label="Abrir expediente ${escapeHtml(h.consecutivo)}"
-                        class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">Abrir</button>
+                        class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition">Abrir →</button>
                     </td>
                   </tr>
                 `).join('')}
@@ -194,16 +199,16 @@
 
         <div class="md:hidden space-y-3">
           ${filtered.map(h => `
-            <article class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-2">
+            <article class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm space-y-2.5">
               <div class="flex items-center justify-between gap-2">
-                <span class="font-mono-code text-xs font-bold text-slate-900">${escapeHtml(h.consecutivo)}</span>
+                <span class="font-mono-code text-xs font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-900 border border-slate-200">${escapeHtml(h.consecutivo)}</span>
                 ${renderEstadoBadge(h.estado_actual)}
               </div>
-              <p class="text-sm font-semibold text-slate-800">${escapeHtml(h.resumen_solicitud)}</p>
-              <div class="flex items-center justify-between text-xs text-slate-600 pt-2 border-t border-slate-100">
-                <span>${escapeHtml(getAreaName(h.area_asignada_id))} · <strong>${escapeHtml(h.fase_actual)}</strong></span>
+              <p class="text-sm font-semibold text-slate-900">${escapeHtml(h.resumen_solicitud)}</p>
+              <div class="flex items-center justify-between text-xs text-slate-600 pt-2.5 border-t border-slate-100 gap-2">
+                <span class="min-w-0 truncate">${escapeHtml(getAreaName(h.area_asignada_id))} · <strong class="font-mono-code text-slate-800">${escapeHtml(h.fase_actual)}</strong></span>
                 <button type="button" data-snc-action="open-detail" data-id="${escapeHtml(h.id)}"
-                  class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold">Abrir</button>
+                  class="px-3.5 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold shrink-0">Abrir</button>
               </div>
             </article>
           `).join('')}
@@ -218,45 +223,45 @@
           <form id="sncCreateForm" class="p-6 space-y-4 text-sm">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label for="newTipo" class="block text-xs font-bold uppercase text-slate-700 mb-1">Tipo de Hallazgo *</label>
-                <select id="newTipo" name="tipo_hallazgo" required class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50">
+                <label for="newTipo" class="block font-mono-code text-[11px] font-bold uppercase text-slate-700 mb-1">Tipo de Hallazgo *</label>
+                <select id="newTipo" name="tipo_hallazgo" required class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 text-slate-900">
                   <option value="SNC_REAL">Salida No Conforme (Real)</option>
                   <option value="SNC_POTENCIAL">Salida No Conforme (Potencial)</option>
                   <option value="OPORTUNIDAD_MEJORA">Oportunidad de Mejora</option>
                 </select>
               </div>
               <div>
-                <label for="newAreaIden" class="block text-xs font-bold uppercase text-slate-700 mb-1">Área donde se identifica *</label>
-                <select id="newAreaIden" name="area_identifica_id" required class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50">
+                <label for="newAreaIden" class="block font-mono-code text-[11px] font-bold uppercase text-slate-700 mb-1">Área donde se identifica *</label>
+                <select id="newAreaIden" name="area_identifica_id" required class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 text-slate-900">
                   ${AppState.areas.map(a => `<option value="${escapeHtml(a.id)}" ${a.id === AppState.user.area_id ? 'selected' : ''}>${escapeHtml(a.nombre)}</option>`).join('')}
                 </select>
               </div>
             </div>
             <div>
-              <label for="newResumen" class="block text-xs font-bold uppercase text-slate-700 mb-1">Resumen corto y diciente *</label>
+              <label for="newResumen" class="block font-mono-code text-[11px] font-bold uppercase text-slate-700 mb-1">Resumen corto y diciente *</label>
               <input id="newResumen" name="resumen_solicitud" type="text" required maxlength="180"
                 placeholder="Ej. Lámina calibre 16 con rayaduras en proceso de doblez OP-412"
-                class="w-full px-3.5 py-2 rounded-xl border border-slate-300" />
+                class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-slate-900 focus:border-amber-600" />
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-slate-200">
               <div>
-                <label for="newAreaAsig" class="block text-xs font-bold uppercase text-slate-700 mb-1">Asignar a Área (Opcional)</label>
-                <select id="newAreaAsig" name="area_asignada_id" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50">
+                <label for="newAreaAsig" class="block font-mono-code text-[11px] font-bold uppercase text-slate-700 mb-1">Asignar a Área (Opcional)</label>
+                <select id="newAreaAsig" name="area_asignada_id" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 text-slate-900">
                   <option value="">-- Dejar pendiente en Solicitud --</option>
                   ${AppState.areas.map(a => `<option value="${escapeHtml(a.id)}">${escapeHtml(a.nombre)}</option>`).join('')}
                 </select>
               </div>
               <div>
-                <label for="newResp" class="block text-xs font-bold uppercase text-slate-700 mb-1">Responsable (Opcional)</label>
-                <select id="newResp" name="responsable_actual_id" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50">
+                <label for="newResp" class="block font-mono-code text-[11px] font-bold uppercase text-slate-700 mb-1">Responsable (Opcional)</label>
+                <select id="newResp" name="responsable_actual_id" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 text-slate-900">
                   <option value="">-- Coordinador del área --</option>
                   ${AppState.usuarios.map(u => `<option value="${escapeHtml(u.id)}">${escapeHtml(u.nombre)} (${escapeHtml(u.rol)})</option>`).join('')}
                 </select>
               </div>
             </div>
-            <div class="flex justify-end gap-2 pt-3">
-              <button type="button" id="cancelCreateBtn" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-semibold">Cancelar</button>
-              <button type="submit" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold">Registrar Solicitud</button>
+            <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+              <button type="button" id="cancelCreateBtn" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 font-semibold">Cancelar</button>
+              <button type="submit" class="px-5 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold border border-amber-600/30">Registrar Solicitud</button>
             </div>
           </form>
         `,
@@ -316,91 +321,153 @@
       const canManage = ['GERENCIA', 'COORDINADOR'].includes(AppState.user.rol);
       const isClosed = h.estado_actual === 'CERRADA' || h.estado_actual === 'ANULADA';
       const catByGroup = (g) => AppState.catalogos.filter(c => c.grupo === g);
+      const totalCosto = d.costos.reduce((s, c) => s + (Number(c.valor) || 0), 0);
+      const topBarColor = h.estado_actual === 'CERRADA' ? 'bg-emerald-600' : h.estado_actual === 'ANULADA' ? 'bg-slate-400' : 'bg-amber-500';
 
       container.innerHTML = `
-        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <button type="button" data-snc-action="back-list" class="text-xs font-bold text-slate-700 hover:text-slate-900 flex items-center gap-1">
-            ← Volver a la bandeja
-          </button>
+        <div class="mb-4 bg-white rounded-xl border border-slate-200 px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <button type="button" data-snc-action="back-list" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-800 border border-slate-200 inline-flex items-center gap-1.5 transition">
+              <span aria-hidden="true">←</span>
+              <span>Volver a la bandeja</span>
+            </button>
+            <span class="hidden sm:inline font-mono-code text-[11px] uppercase tracking-wider text-slate-600">Expediente Digital · ISO §10.2</span>
+          </div>
           <div class="flex flex-wrap gap-2">
-            ${!isClosed && h.fase_actual === 'ASIGNACION' ? `<button type="button" data-snc-action="aceptar" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">✓ Aceptar NC</button>` : ''}
-            ${!isClosed && canManage && h.estado_actual === 'ACTIVA' && ['DESARROLLO', 'ANALISIS'].includes(h.fase_actual) ? `<button type="button" data-snc-action="pausar" class="px-3 py-2 rounded-xl bg-purple-700 text-white text-xs font-bold">Pausar</button>` : ''}
-            ${!isClosed && canManage && h.estado_actual === 'PAUSADA' ? `<button type="button" data-snc-action="reanudar" class="px-3 py-2 rounded-xl bg-sky-700 text-white text-xs font-bold">Reanudar</button>` : ''}
-            ${!isClosed && canManage && ['ANALISIS', 'REVISION'].includes(h.fase_actual) ? `<button type="button" data-snc-action="devolver" class="px-3 py-2 rounded-xl bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold">Devolver</button>` : ''}
-            ${!isClosed && AppState.user.rol === 'GERENCIA' && h.fase_actual === 'REVISION' ? `<button type="button" data-snc-action="cerrar" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">Aprobar Cierre</button>` : ''}
-            ${!isClosed && (AppState.user.rol === 'GERENCIA' || h.solicitante_id === AppState.user.id) ? `<button type="button" data-snc-action="anular" class="px-3 py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold">Anular</button>` : ''}
+            ${!isClosed && h.fase_actual === 'ASIGNACION' ? `<button type="button" data-snc-action="aceptar" class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">✓ Aceptar NC</button>` : ''}
+            ${!isClosed && canManage && h.estado_actual === 'ACTIVA' && ['DESARROLLO', 'ANALISIS'].includes(h.fase_actual) ? `<button type="button" data-snc-action="pausar" class="px-3 py-2 rounded-lg bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold shadow-sm transition">Pausar</button>` : ''}
+            ${!isClosed && canManage && h.estado_actual === 'PAUSADA' ? `<button type="button" data-snc-action="reanudar" class="px-3 py-2 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold shadow-sm transition">Reanudar</button>` : ''}
+            ${!isClosed && canManage && ['ANALISIS', 'REVISION'].includes(h.fase_actual) ? `<button type="button" data-snc-action="devolver" class="px-3 py-2 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs font-bold transition">Devolver</button>` : ''}
+            ${!isClosed && AppState.user.rol === 'GERENCIA' && h.fase_actual === 'REVISION' ? `<button type="button" data-snc-action="cerrar" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">✓ Aprobar Cierre</button>` : ''}
+            ${!isClosed && (AppState.user.rol === 'GERENCIA' || h.solicitante_id === AppState.user.id) ? `<button type="button" data-snc-action="anular" class="px-3 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-300 text-xs font-bold transition">Anular</button>` : ''}
           </div>
         </div>
 
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 mb-5 shadow-sm">
-          <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
-            <div>
-              <div class="flex items-center gap-2.5 mb-1">
-                <span class="font-mono-code text-lg font-extrabold text-slate-900">${escapeHtml(h.consecutivo)}</span>
-                ${renderEstadoBadge(h.estado_actual)}
+        <section class="bg-white rounded-xl border border-slate-200 mb-5 shadow-sm overflow-hidden">
+          <div class="h-1 ${topBarColor} w-full"></div>
+          <div class="p-5 space-y-4">
+            <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+              <div class="space-y-1.5 min-w-0">
+                <div class="flex items-center gap-2.5 flex-wrap">
+                  <span class="font-mono-code text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight">${escapeHtml(h.consecutivo)}</span>
+                  ${renderEstadoBadge(h.estado_actual)}
+                  <span class="font-mono-code text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">${escapeHtml(h.tipo_hallazgo)}</span>
+                </div>
+                <h1 class="text-lg md:text-xl font-bold text-slate-900 leading-snug">${escapeHtml(h.resumen_solicitud)}</h1>
               </div>
-              <h1 class="text-base md:text-lg font-bold text-slate-800">${escapeHtml(h.resumen_solicitud)}</h1>
-              <p class="text-xs text-slate-600 mt-1">Solicita: <strong>${escapeHtml(getUserName(h.solicitante_id))}</strong> · Área asignada: <strong>${escapeHtml(getAreaName(h.area_asignada_id))}</strong> · Responsable: <strong>${escapeHtml(getUserName(h.responsable_actual_id))}</strong></p>
+              <div class="grid grid-cols-2 gap-3 bg-slate-50 border border-slate-200 rounded-lg px-3.5 py-2.5 shrink-0 text-xs">
+                <div>
+                  <span class="block font-mono-code text-[10px] uppercase tracking-wider text-slate-600">Detección</span>
+                  <span class="font-mono-code font-bold text-slate-900">${escapeHtml(String(h.fecha_deteccion || '').substring(0, 10))}</span>
+                </div>
+                <div class="border-l border-slate-200 pl-3">
+                  <span class="block font-mono-code text-[10px] uppercase tracking-wider text-slate-600">Pausa Acum.</span>
+                  <span class="font-mono-code font-bold text-amber-800">${escapeHtml(h.tiempo_pausado_min || 0)} min</span>
+                </div>
+              </div>
             </div>
-            <div class="text-right text-xs text-slate-600">
-              <p>Detección: <span class="font-mono-code font-semibold text-slate-800">${escapeHtml(String(h.fecha_deteccion || '').substring(0, 10))}</span></p>
-              <p>Pausa acum.: <span class="font-mono-code font-semibold text-slate-800">${escapeHtml(h.tiempo_pausado_min || 0)} min</span></p>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 bg-slate-50 border border-slate-200 rounded-lg text-xs">
+              <div>
+                <span class="block font-mono-code text-[10px] uppercase tracking-wider text-slate-600">Solicitante</span>
+                <span class="font-bold text-slate-900 block mt-0.5">${escapeHtml(getUserName(h.solicitante_id))}</span>
+              </div>
+              <div>
+                <span class="block font-mono-code text-[10px] uppercase tracking-wider text-slate-600">Área Asignada</span>
+                <span class="font-bold text-slate-900 block mt-0.5">${escapeHtml(getAreaName(h.area_asignada_id))}</span>
+              </div>
+              <div>
+                <span class="block font-mono-code text-[10px] uppercase tracking-wider text-slate-600">Responsable Actual</span>
+                <span class="font-bold text-slate-900 block mt-0.5">${escapeHtml(getUserName(h.responsable_actual_id))}</span>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-2 font-mono-code text-[10px] uppercase tracking-wider text-slate-600">
+                <span>Flujo de Disposición Técnica (Workflow ISO)</span>
+                <span class="font-bold text-amber-800">Fase ${curIdx >= 0 ? curIdx + 1 : 1} de ${fases.length}</span>
+              </div>
+              <ol class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2" aria-label="Progreso de fases">
+                ${fases.map((f, idx) => {
+                  const done = idx < curIdx;
+                  const active = idx === curIdx;
+                  return `
+                    <li ${active ? 'aria-current="step"' : ''} class="relative px-3 py-2.5 rounded-lg border text-left transition overflow-hidden ${
+                      done
+                        ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
+                        : active
+                          ? 'bg-slate-900 border-slate-900 text-white shadow-sm'
+                          : 'bg-slate-50 border-slate-200 text-slate-600'
+                    }">
+                      ${active ? '<div class="absolute top-0 inset-x-0 h-0.5 bg-amber-500"></div>' : ''}
+                      <div class="flex items-center justify-between font-mono-code text-[10px] font-bold mb-0.5">
+                        <span>0${idx + 1}</span>
+                        <span>${done ? '✓' : active ? 'EN CURSO' : '—'}</span>
+                      </div>
+                      <span class="block text-[11px] font-bold tracking-tight ${active ? 'text-amber-300' : ''}">${f}</span>
+                    </li>
+                  `;
+                }).join('')}
+              </ol>
             </div>
           </div>
+        </section>
 
-          <ol class="grid grid-cols-3 sm:grid-cols-6 gap-2 pt-3 border-t border-slate-100" aria-label="Progreso de fases">
-            ${fases.map((f, idx) => `
-              <li ${idx === curIdx ? 'aria-current="step"' : ''} class="px-2.5 py-2 rounded-xl text-center border text-[11px] font-bold ${idx < curIdx ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : idx === curIdx ? 'bg-slate-900 border-slate-900 text-amber-400' : 'bg-slate-50 border-slate-200 text-slate-600'}">
-                ${idx + 1}. ${f}
-              </li>
-            `).join('')}
-          </ol>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-          <div class="lg:col-span-2 space-y-5">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <div class="lg:col-span-8 space-y-5">
             ${!isClosed && h.fase_actual === 'SOLICITUD' ? `
-              <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-                <h2 class="font-bold text-slate-900 mb-3">Asignar Solicitud</h2>
-                <div class="grid sm:grid-cols-2 gap-3 mb-3">
+              <section class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+                <div class="flex items-center justify-between mb-3 pb-2.5 border-b border-slate-100">
+                  <h2 class="font-bold text-slate-900 text-base">Asignar Solicitud</h2>
+                  <span class="font-mono-code text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-amber-100 text-amber-900">Fase 01</span>
+                </div>
+                <div class="grid sm:grid-cols-2 gap-3 mb-4">
                   <div>
-                    <label for="asigArea" class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Área Destino</label>
-                    <select id="asigArea" name="area_asignada_id" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">${AppState.areas.map(a => `<option value="${escapeHtml(a.id)}">${escapeHtml(a.nombre)}</option>`).join('')}</select>
+                    <label for="asigArea" class="block font-mono-code text-[11px] font-bold uppercase text-slate-700 mb-1">Área Destino</label>
+                    <select id="asigArea" name="area_asignada_id" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 text-sm text-slate-900">${AppState.areas.map(a => `<option value="${escapeHtml(a.id)}">${escapeHtml(a.nombre)}</option>`).join('')}</select>
                   </div>
                   <div>
-                    <label for="asigResp" class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Responsable</label>
-                    <select id="asigResp" name="responsable_actual_id" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"><option value="">-- Coordinador del área --</option>${AppState.usuarios.map(u => `<option value="${escapeHtml(u.id)}">${escapeHtml(u.nombre)}</option>`).join('')}</select>
+                    <label for="asigResp" class="block font-mono-code text-[11px] font-bold uppercase text-slate-700 mb-1">Responsable</label>
+                    <select id="asigResp" name="responsable_actual_id" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 text-sm text-slate-900"><option value="">-- Coordinador del área --</option>${AppState.usuarios.map(u => `<option value="${escapeHtml(u.id)}">${escapeHtml(u.nombre)}</option>`).join('')}</select>
                   </div>
                 </div>
-                <button type="button" data-snc-action="asignar" class="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs">Enviar a Asignación</button>
-              </div>
+                <button type="button" data-snc-action="asignar" class="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs border border-amber-600/30 transition">Enviar a Asignación →</button>
+              </section>
             ` : ''}
 
-            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-              <h2 class="font-bold text-slate-900 mb-3">Desarrollo del Hallazgo ${isProd ? '<span class="ml-2 text-[11px] px-2 py-0.5 rounded bg-amber-100 text-amber-900">Campos Técnicos Producción</span>' : ''}</h2>
-              <div class="space-y-3 text-sm">
+            <section class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100">
                 <div>
-                  <label for="devDetalle" class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Descripción detallada</label>
-                  <textarea id="devDetalle" name="descripcion_detalle" rows="3" ${isClosed ? 'disabled' : ''} placeholder="Describe Qué, Por qué, Cuándo, Cómo, Dónde, Cliente/Proyecto..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300">${escapeHtml(h.descripcion_detalle || '')}</textarea>
+                  <h2 class="font-bold text-slate-900 text-base">Desarrollo del Hallazgo</h2>
+                  <p class="text-xs text-slate-600">Caracterización técnica y variables de proceso</p>
+                </div>
+                ${isProd ? '<span class="font-mono-code text-[10px] font-bold uppercase px-2.5 py-1 rounded bg-amber-100 text-amber-900 border border-amber-300">Campos Técnicos Producción</span>' : '<span class="font-mono-code text-[10px] font-semibold uppercase px-2 py-0.5 rounded bg-slate-100 text-slate-700">Fase 03</span>'}
+              </div>
+
+              <div class="space-y-4 text-sm">
+                <div>
+                  <label for="devDetalle" class="block font-mono-code text-[11px] font-bold uppercase text-slate-700 mb-1.5">Descripción detallada</label>
+                  <textarea id="devDetalle" name="descripcion_detalle" rows="3" ${isClosed ? 'disabled' : ''} placeholder="Describe Qué, Por qué, Cuándo, Cómo, Dónde, Cliente/Proyecto..."
+                    class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-900 focus:border-amber-600 disabled:bg-slate-50 disabled:text-slate-700">${escapeHtml(h.descripcion_detalle || '')}</textarea>
                 </div>
                 <div class="grid sm:grid-cols-3 gap-3">
                   <div>
-                    <label for="devOrigen" class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Origen SNC</label>
-                    <select id="devOrigen" name="origen_snc" ${isClosed ? 'disabled' : ''} class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50">
+                    <label for="devOrigen" class="block font-mono-code text-[11px] font-bold uppercase text-slate-700 mb-1">Origen SNC</label>
+                    <select id="devOrigen" name="origen_snc" ${isClosed ? 'disabled' : ''} class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 text-slate-900 disabled:text-slate-700">
                       <option value="">-- Seleccionar --</option>
                       ${catByGroup('ORIGEN').map(c => `<option value="${escapeHtml(c.valor)}" ${h.origen_snc === c.valor ? 'selected' : ''}>${escapeHtml(c.valor)}</option>`).join('')}
                     </select>
                   </div>
                   <div>
-                    <label for="devFuente" class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Fuente Detección</label>
-                    <select id="devFuente" name="fuente_deteccion" ${isClosed ? 'disabled' : ''} class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50">
+                    <label for="devFuente" class="block font-mono-code text-[11px] font-bold uppercase text-slate-700 mb-1">Fuente Detección</label>
+                    <select id="devFuente" name="fuente_deteccion" ${isClosed ? 'disabled' : ''} class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 text-slate-900 disabled:text-slate-700">
                       <option value="">-- Seleccionar --</option>
                       ${catByGroup('FUENTE_DETECCION').map(c => `<option value="${escapeHtml(c.valor)}" ${h.fuente_deteccion === c.valor ? 'selected' : ''}>${escapeHtml(c.valor)}</option>`).join('')}
                     </select>
                   </div>
                   <div>
-                    <label for="devInvArea" class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Área Involucrada</label>
-                    <select id="devInvArea" name="involucrado_area_id" ${isClosed ? 'disabled' : ''} class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50">
+                    <label for="devInvArea" class="block font-mono-code text-[11px] font-bold uppercase text-slate-700 mb-1">Área Involucrada</label>
+                    <select id="devInvArea" name="involucrado_area_id" ${isClosed ? 'disabled' : ''} class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 text-slate-900 disabled:text-slate-700">
                       <option value="">-- Seleccionar --</option>
                       ${AppState.areas.map(a => `<option value="${escapeHtml(a.id)}" ${h.involucrado_area_id === a.id ? 'selected' : ''}>${escapeHtml(a.nombre)}</option>`).join('')}
                     </select>
@@ -408,137 +475,174 @@
                 </div>
 
                 ${isProd ? `
-                  <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-3 rounded-xl bg-amber-50/60 border border-amber-200">
-                    <div>
-                      <label for="tecCalibre" class="block text-[10px] font-bold uppercase text-amber-900 mb-1">Calibre</label>
-                      <input id="tecCalibre" name="calibre" value="${escapeHtml(tec.calibre || '')}" ${isClosed ? 'disabled' : ''} placeholder="Calibre" class="w-full px-2.5 py-1.5 rounded-lg border border-amber-200 bg-white text-xs font-mono-code" />
+                  <div class="p-4 rounded-xl bg-amber-50/70 border border-amber-300 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="font-mono-code text-[11px] font-bold uppercase tracking-wider text-amber-900">Datos Técnicos de Producción</span>
+                      <span class="font-mono-code text-[10px] font-bold px-2 py-0.5 rounded bg-amber-200/70 text-amber-900">METROLOGÍA / OP</span>
                     </div>
-                    <div>
-                      <label for="tecLongitud" class="block text-[10px] font-bold uppercase text-amber-900 mb-1">Longitud</label>
-                      <input id="tecLongitud" name="longitud" value="${escapeHtml(tec.longitud || '')}" ${isClosed ? 'disabled' : ''} placeholder="Longitud" class="w-full px-2.5 py-1.5 rounded-lg border border-amber-200 bg-white text-xs font-mono-code" />
-                    </div>
-                    <div>
-                      <label for="tecPeso" class="block text-[10px] font-bold uppercase text-amber-900 mb-1">Peso (kg)</label>
-                      <input id="tecPeso" name="peso" value="${escapeHtml(tec.peso || '')}" ${isClosed ? 'disabled' : ''} placeholder="Peso (kg)" inputmode="decimal" class="w-full px-2.5 py-1.5 rounded-lg border border-amber-200 bg-white text-xs font-mono-code" />
-                    </div>
-                    <div>
-                      <label for="tecMaquina" class="block text-[10px] font-bold uppercase text-amber-900 mb-1">Maquinaria / OP</label>
-                      <input id="tecMaquina" name="maquinaria" value="${escapeHtml(tec.maquinaria || '')}" ${isClosed ? 'disabled' : ''} placeholder="Maquinaria / OP" class="w-full px-2.5 py-1.5 rounded-lg border border-amber-200 bg-white text-xs" />
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                      <div class="bg-white p-2.5 rounded-lg border border-amber-200">
+                        <label for="tecCalibre" class="block font-mono-code text-[10px] font-bold uppercase text-amber-900 mb-1">Calibre</label>
+                        <input id="tecCalibre" name="calibre" value="${escapeHtml(tec.calibre || '')}" ${isClosed ? 'disabled' : ''} placeholder="Ej. Cal. 16" class="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-slate-50 text-xs font-mono-code text-slate-900 focus:bg-white" />
+                      </div>
+                      <div class="bg-white p-2.5 rounded-lg border border-amber-200">
+                        <label for="tecLongitud" class="block font-mono-code text-[10px] font-bold uppercase text-amber-900 mb-1">Longitud</label>
+                        <input id="tecLongitud" name="longitud" value="${escapeHtml(tec.longitud || '')}" ${isClosed ? 'disabled' : ''} placeholder="Ej. 2,440 mm" class="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-slate-50 text-xs font-mono-code text-slate-900 focus:bg-white" />
+                      </div>
+                      <div class="bg-white p-2.5 rounded-lg border border-amber-200">
+                        <label for="tecPeso" class="block font-mono-code text-[10px] font-bold uppercase text-amber-900 mb-1">Peso (kg)</label>
+                        <input id="tecPeso" name="peso" value="${escapeHtml(tec.peso || '')}" ${isClosed ? 'disabled' : ''} placeholder="Ej. 184.5" inputmode="decimal" class="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-slate-50 text-xs font-mono-code text-slate-900 focus:bg-white" />
+                      </div>
+                      <div class="bg-white p-2.5 rounded-lg border border-amber-200">
+                        <label for="tecMaquina" class="block font-mono-code text-[10px] font-bold uppercase text-amber-900 mb-1">Maquinaria / OP</label>
+                        <input id="tecMaquina" name="maquinaria" value="${escapeHtml(tec.maquinaria || '')}" ${isClosed ? 'disabled' : ''} placeholder="Ej. CNC-02 / OP-412" class="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-slate-50 text-xs font-mono-code text-slate-900 focus:bg-white" />
+                      </div>
                     </div>
                   </div>
                 ` : ''}
 
                 ${!isClosed && h.fase_actual === 'DESARROLLO' ? `
-                  <div class="flex flex-wrap gap-2 pt-2">
-                    <button type="button" data-snc-action="save-dev" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-semibold text-xs">Guardar Borrador</button>
-                    <button type="button" data-snc-action="next-analisis" class="px-4 py-2 rounded-xl bg-slate-900 text-white font-bold text-xs">Avanzar a Análisis →</button>
+                  <div class="flex flex-wrap justify-end gap-2 pt-3 border-t border-slate-100">
+                    <button type="button" data-snc-action="save-dev" class="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-semibold text-xs transition">Guardar Borrador</button>
+                    <button type="button" data-snc-action="next-analisis" class="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-sm transition">Avanzar a Análisis →</button>
                   </div>
                 ` : ''}
               </div>
-            </div>
+            </section>
 
-            <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4 shadow-sm">
-              <h2 class="font-bold text-slate-900">Análisis, Planes de Acción y Costos</h2>
+            <section class="bg-white rounded-xl border border-slate-200 p-5 space-y-5 shadow-sm">
+              <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                <div>
+                  <h2 class="font-bold text-slate-900 text-base">Análisis, Planes de Acción y Costos</h2>
+                  <p class="text-xs text-slate-600">Causa raíz, contención y valoración COPQ</p>
+                </div>
+                <span class="font-mono-code text-[10px] font-semibold uppercase px-2 py-0.5 rounded bg-slate-100 text-slate-700">Fase 04</span>
+              </div>
 
               ${h.tipo_hallazgo === 'OPORTUNIDAD_MEJORA' ? `
                 <div class="space-y-2">
-                  <label for="omBeneficios" class="block text-[11px] font-bold uppercase text-slate-600">Beneficios de la Oportunidad de Mejora</label>
-                  <textarea id="omBeneficios" name="beneficios_oportunidad" rows="2" ${isClosed || h.fase_actual !== 'ANALISIS' ? 'disabled' : ''} class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">${escapeHtml(h.beneficios_oportunidad || '')}</textarea>
+                  <label for="omBeneficios" class="block font-mono-code text-[11px] font-bold uppercase text-slate-700">Beneficios de la Oportunidad de Mejora</label>
+                  <textarea id="omBeneficios" name="beneficios_oportunidad" rows="2" ${isClosed || h.fase_actual !== 'ANALISIS' ? 'disabled' : ''} class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs text-slate-900 disabled:bg-slate-50">${escapeHtml(h.beneficios_oportunidad || '')}</textarea>
                 </div>
               ` : `
-                ${d.analisis.length > 0 ? `<div class="space-y-2">${d.analisis.map(a => `<div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs"><strong class="text-slate-800">${escapeHtml(a.metodo)}:</strong> ${escapeHtml(a.causa_raiz)}</div>`).join('')}</div>` : '<p class="text-xs text-slate-600">Sin análisis de causa raíz registrados aún.</p>'}
-                ${!isClosed && h.fase_actual === 'ANALISIS' ? `
-                  <div class="grid sm:grid-cols-3 gap-2 pt-2 border-t border-slate-100">
-                    <div>
-                      <label for="anaMetodo" class="visually-hidden">Método de análisis</label>
-                      <select id="anaMetodo" name="metodo" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">${catByGroup('METODO_ANALISIS').map(c => `<option value="${escapeHtml(c.valor)}">${escapeHtml(c.valor)}</option>`).join('')}</select>
+                <div class="space-y-3">
+                  <h3 class="font-mono-code text-[11px] font-bold uppercase tracking-wider text-slate-700">Análisis de Causa Raíz</h3>
+                  ${d.analisis.length > 0 ? `<div class="space-y-2">${d.analisis.map(a => `<div class="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs flex items-start gap-2.5"><span class="font-mono-code text-[10px] font-bold px-2 py-0.5 rounded bg-slate-900 text-amber-300 shrink-0">${escapeHtml(a.metodo)}</span><span class="text-slate-800 leading-relaxed">${escapeHtml(a.causa_raiz)}</span></div>`).join('')}</div>` : '<p class="text-xs text-slate-600">Sin análisis de causa raíz registrados aún.</p>'}
+                  ${!isClosed && h.fase_actual === 'ANALISIS' ? `
+                    <div class="grid sm:grid-cols-3 gap-2 pt-2">
+                      <div>
+                        <label for="anaMetodo" class="visually-hidden">Método de análisis</label>
+                        <select id="anaMetodo" name="metodo" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 text-xs text-slate-900">${catByGroup('METODO_ANALISIS').map(c => `<option value="${escapeHtml(c.valor)}">${escapeHtml(c.valor)}</option>`).join('')}</select>
+                      </div>
+                      <div class="sm:col-span-2">
+                        <label for="anaCausa" class="visually-hidden">Causa raíz</label>
+                        <input id="anaCausa" name="causa_raiz" placeholder="Causa raíz identificada" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs text-slate-900" />
+                      </div>
                     </div>
-                    <div class="sm:col-span-2">
-                      <label for="anaCausa" class="visually-hidden">Causa raíz</label>
-                      <input id="anaCausa" name="causa_raiz" placeholder="Causa raíz identificada" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
-                    </div>
-                  </div>
-                  <button type="button" data-snc-action="add-analisis" class="px-3.5 py-1.5 rounded-lg bg-slate-800 text-white text-xs font-semibold">+ Agregar Análisis</button>
-                ` : ''}
+                    <button type="button" data-snc-action="add-analisis" class="px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">+ Agregar Análisis</button>
+                  ` : ''}
+                </div>
               `}
 
-              ${d.actividades.length > 0 ? `
-                <div class="pt-3 border-t border-slate-100 space-y-1.5">
-                  <p class="text-xs font-bold text-slate-700">Planes / Actividades</p>
-                  ${d.actividades.map(act => `<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs flex justify-between gap-2"><span>${escapeHtml(act.descripcion)}</span><span class="font-mono-code text-slate-600">${escapeHtml(String(act.fecha_limite || '').substring(0, 10))}</span></div>`).join('')}
-                </div>
-              ` : ''}
+              <div class="pt-4 border-t border-slate-200 space-y-3">
+                <h3 class="font-mono-code text-[11px] font-bold uppercase tracking-wider text-slate-700">Planes / Actividades</h3>
+                ${d.actividades.length > 0 ? `
+                  <div class="space-y-2">
+                    ${d.actividades.map(act => `<div class="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs flex flex-wrap items-center justify-between gap-2"><span class="font-medium text-slate-900">${escapeHtml(act.descripcion)}</span><span class="font-mono-code text-[11px] font-semibold px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">${escapeHtml(String(act.fecha_limite || '').substring(0, 10))}</span></div>`).join('')}
+                  </div>
+                ` : '<p class="text-xs text-slate-600">Sin actividades registradas en el plan.</p>'}
 
-              ${!isClosed && h.fase_actual === 'ANALISIS' ? `
-                <div class="grid sm:grid-cols-4 gap-2 pt-3 border-t border-slate-100">
-                  <div class="sm:col-span-2">
-                    <label for="planActDesc" class="visually-hidden">Actividad del plan</label>
-                    <input id="planActDesc" name="actividad_descripcion" placeholder="Nueva actividad de plan de acción" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                ${!isClosed && h.fase_actual === 'ANALISIS' ? `
+                  <div class="grid sm:grid-cols-4 gap-2 pt-2">
+                    <div class="sm:col-span-2">
+                      <label for="planActDesc" class="visually-hidden">Actividad del plan</label>
+                      <input id="planActDesc" name="actividad_descripcion" placeholder="Nueva actividad de plan de acción" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs text-slate-900" />
+                    </div>
+                    <div>
+                      <label for="planActResp" class="visually-hidden">Responsable actividad</label>
+                      <select id="planActResp" name="plan_responsable_id" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 text-xs text-slate-900">${AppState.usuarios.map(u => `<option value="${escapeHtml(u.id)}">${escapeHtml(u.nombre)}</option>`).join('')}</select>
+                    </div>
+                    <div>
+                      <label for="planActFecha" class="visually-hidden">Fecha límite</label>
+                      <input id="planActFecha" name="fecha_limite" type="date" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs text-slate-900" />
+                    </div>
                   </div>
-                  <div>
-                    <label for="planActResp" class="visually-hidden">Responsable actividad</label>
-                    <select id="planActResp" name="plan_responsable_id" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">${AppState.usuarios.map(u => `<option value="${escapeHtml(u.id)}">${escapeHtml(u.nombre)}</option>`).join('')}</select>
-                  </div>
-                  <div>
-                    <label for="planActFecha" class="visually-hidden">Fecha límite</label>
-                    <input id="planActFecha" name="fecha_limite" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
-                  </div>
-                </div>
-                <button type="button" data-snc-action="add-plan" class="px-3.5 py-1.5 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold">+ Agregar Actividad</button>
-              ` : ''}
+                  <button type="button" data-snc-action="add-plan" class="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold transition">+ Agregar Actividad</button>
+                ` : ''}
+              </div>
 
-              ${d.costos.length > 0 ? `<div class="text-xs font-mono-code text-slate-700 pt-2 border-t border-slate-100">Costos acumulados: <strong>$${d.costos.reduce((s, c) => s + (Number(c.valor) || 0), 0).toLocaleString()}</strong></div>` : ''}
-              ${!isClosed && h.fase_actual === 'ANALISIS' ? `
-                <div class="grid sm:grid-cols-4 gap-2 pt-3 border-t border-slate-100">
+              <div class="pt-4 border-t border-slate-200 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 p-3.5 rounded-xl bg-slate-900 text-white">
                   <div>
-                    <label for="costoCat" class="visually-hidden">Categoría de costo</label>
-                    <select id="costoCat" name="costo_categoria" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">${catByGroup('CAT_COSTO').map(c => `<option value="${escapeHtml(c.valor)}">${escapeHtml(c.valor)}</option>`).join('')}</select>
+                    <span class="block font-mono-code text-[10px] uppercase tracking-wider text-slate-300">Costos de No Calidad (COPQ)</span>
+                    <span class="text-xs text-slate-300">${d.costos.length} registro(s) en este expediente</span>
                   </div>
-                  <div>
-                    <label for="costoVal" class="visually-hidden">Valor</label>
-                    <input id="costoVal" name="costo_valor" type="number" min="1" step="any" inputmode="decimal" placeholder="Valor ($)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono-code" />
-                  </div>
-                  <div class="sm:col-span-2">
-                    <label for="costoDesc" class="visually-hidden">Descripción de costo</label>
-                    <input id="costoDesc" name="costo_descripcion" placeholder="Detalle del costo" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs" />
-                  </div>
+                  <span class="font-mono-code text-lg font-extrabold text-amber-400">$${totalCosto.toLocaleString()}</span>
                 </div>
-                <button type="button" data-snc-action="add-costo" class="px-3.5 py-1.5 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold">+ Registrar Costo</button>
-                <div class="pt-3 border-t border-slate-100 flex justify-end">
-                  <button type="button" data-snc-action="next-revision" class="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold text-xs">Enviar a Revisión Gerencia →</button>
-                </div>
-              ` : ''}
-            </div>
+
+                ${!isClosed && h.fase_actual === 'ANALISIS' ? `
+                  <div class="grid sm:grid-cols-4 gap-2">
+                    <div>
+                      <label for="costoCat" class="visually-hidden">Categoría de costo</label>
+                      <select id="costoCat" name="costo_categoria" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 text-xs text-slate-900">${catByGroup('CAT_COSTO').map(c => `<option value="${escapeHtml(c.valor)}">${escapeHtml(c.valor)}</option>`).join('')}</select>
+                    </div>
+                    <div>
+                      <label for="costoVal" class="visually-hidden">Valor</label>
+                      <input id="costoVal" name="costo_valor" type="number" min="1" step="any" inputmode="decimal" placeholder="Valor ($)" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-mono-code text-slate-900" />
+                    </div>
+                    <div class="sm:col-span-2">
+                      <label for="costoDesc" class="visually-hidden">Descripción de costo</label>
+                      <input id="costoDesc" name="costo_descripcion" placeholder="Detalle del costo" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs text-slate-900" />
+                    </div>
+                  </div>
+                  <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                    <button type="button" data-snc-action="add-costo" class="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold transition">+ Registrar Costo</button>
+                    <button type="button" data-snc-action="next-revision" class="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs border border-amber-600/30 shadow-sm transition">Enviar a Revisión Gerencia →</button>
+                  </div>
+                ` : ''}
+              </div>
+            </section>
           </div>
 
-          <div class="space-y-5">
-            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-              <h2 class="font-bold text-slate-900 mb-3 text-sm">Evidencias (Drive)</h2>
+          <aside class="lg:col-span-4 space-y-5">
+            <section class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+              <div class="flex items-center justify-between mb-3 pb-2.5 border-b border-slate-100">
+                <h2 class="font-bold text-slate-900 text-sm">Evidencias (Drive)</h2>
+                <span class="font-mono-code text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">${d.evidencias.length} ARCHIVOS</span>
+              </div>
               <div class="space-y-2 mb-3">
-                ${d.evidencias.length === 0 ? '<p class="text-xs text-slate-600">Sin archivos adjuntos.</p>' : d.evidencias.map(e => `
-                  <a href="${escapeHtml(safeUrl(e.url))}" target="_blank" rel="noopener noreferrer" class="block p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs font-medium text-blue-700 truncate">📎 ${escapeHtml(e.nombre_archivo)}</a>
+                ${d.evidencias.length === 0 ? '<p class="text-xs text-slate-600 py-2">Sin archivos adjuntos.</p>' : d.evidencias.map(e => `
+                  <a href="${escapeHtml(safeUrl(e.url))}" target="_blank" rel="noopener noreferrer"
+                    class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs font-semibold text-sky-800 transition">
+                    <span class="truncate">📎 ${escapeHtml(e.nombre_archivo)}</span>
+                    <span class="font-mono-code text-[10px] text-slate-600 shrink-0">Abrir ↗</span>
+                  </a>
                 `).join('')}
               </div>
               ${!isClosed ? `
-                <label for="sncEvidenceInput" class="block w-full text-center px-3 py-2.5 rounded-xl border border-dashed border-slate-400 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
+                <label for="sncEvidenceInput" class="block w-full text-center px-3 py-3 rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 hover:bg-amber-50/50 hover:border-amber-400 text-xs font-semibold text-slate-800 cursor-pointer transition">
                   + Subir Foto o PDF (máx. 5 MB)
                 </label>
                 <input id="sncEvidenceInput" data-hallazgo-id="${escapeHtml(h.id)}" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" class="visually-hidden" />
               ` : ''}
-            </div>
+            </section>
 
-            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-              <h2 class="font-bold text-slate-900 mb-3 text-sm">Historial Cronológico</h2>
-              <div class="space-y-2.5 max-h-80 overflow-y-auto pr-1">
-                ${d.historial.toReversed().map(x => `
-                  <div class="text-xs border-l-2 border-amber-500 pl-3 py-0.5">
-                    <p class="font-bold text-slate-800">${escapeHtml(x.evento)} <span class="font-normal text-slate-600">· ${escapeHtml(String(x.creado_en).substring(0, 16).replace('T', ' '))}</span></p>
-                    ${x.motivo ? `<p class="text-slate-600">${escapeHtml(x.motivo)}</p>` : ''}
+            <section class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+              <div class="flex items-center justify-between mb-3 pb-2.5 border-b border-slate-100">
+                <h2 class="font-bold text-slate-900 text-sm">Historial Cronológico</h2>
+                <span class="font-mono-code text-[10px] font-semibold uppercase text-slate-600">Audit Trail</span>
+              </div>
+              <div class="space-y-3 max-h-80 overflow-y-auto pr-1">
+                ${d.historial.toReversed().map((x, i) => `
+                  <div class="relative text-xs border-l-2 ${i === 0 ? 'border-amber-500' : 'border-slate-300'} pl-3.5 py-0.5">
+                    <p class="font-mono-code text-[11px] font-semibold text-slate-600">${escapeHtml(String(x.creado_en).substring(0, 16).replace('T', ' '))}</p>
+                    <p class="font-bold text-slate-900 mt-0.5">${escapeHtml(x.evento)}</p>
+                    ${x.motivo ? `<p class="text-slate-700 mt-0.5">${escapeHtml(x.motivo)}</p>` : ''}
                   </div>
                 `).join('')}
               </div>
-            </div>
-          </div>
+            </section>
+          </aside>
         </div>
       `;
     },
@@ -580,12 +684,12 @@
         bodyHtml: `
           <form id="reasonDialogForm" class="p-6 space-y-4 text-sm">
             <div>
-              <label for="dlgReasonText" class="block text-xs font-bold uppercase text-slate-700 mb-1.5">${escapeHtml(labelText)} *</label>
-              <textarea id="dlgReasonText" name="motivo" required rows="3" maxlength="1000" class="w-full px-3.5 py-2 rounded-xl border border-slate-300"></textarea>
+              <label for="dlgReasonText" class="block font-mono-code text-[11px] font-bold uppercase text-slate-700 mb-1.5">${escapeHtml(labelText)} *</label>
+              <textarea id="dlgReasonText" name="motivo" required rows="3" maxlength="1000" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-slate-900"></textarea>
             </div>
-            <div class="flex justify-end gap-2">
-              <button type="button" id="dlgCancelBtn" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-semibold">Cancelar</button>
-              <button type="submit" class="px-5 py-2 rounded-xl bg-slate-900 text-white font-bold">Confirmar</button>
+            <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+              <button type="button" id="dlgCancelBtn" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 font-semibold">Cancelar</button>
+              <button type="submit" class="px-5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold">Confirmar</button>
             </div>
           </form>
         `,
@@ -609,18 +713,18 @@
         bodyHtml: `
           <form id="returnDialogForm" class="p-6 space-y-4 text-sm">
             <div>
-              <label for="dlgReturnFase" class="block text-xs font-bold uppercase text-slate-700 mb-1">Fase destino *</label>
-              <select id="dlgReturnFase" name="fase_destino" required class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50">
+              <label for="dlgReturnFase" class="block font-mono-code text-[11px] font-bold uppercase text-slate-700 mb-1">Fase destino *</label>
+              <select id="dlgReturnFase" name="fase_destino" required class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 text-slate-900">
                 ${targets.map(f => `<option value="${f}">${f}</option>`).join('')}
               </select>
             </div>
             <div>
-              <label for="dlgReturnMotivo" class="block text-xs font-bold uppercase text-slate-700 mb-1">Motivo obligatorio *</label>
-              <textarea id="dlgReturnMotivo" name="motivo" required rows="3" maxlength="1000" class="w-full px-3.5 py-2 rounded-xl border border-slate-300"></textarea>
+              <label for="dlgReturnMotivo" class="block font-mono-code text-[11px] font-bold uppercase text-slate-700 mb-1">Motivo obligatorio *</label>
+              <textarea id="dlgReturnMotivo" name="motivo" required rows="3" maxlength="1000" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-slate-900"></textarea>
             </div>
-            <div class="flex justify-end gap-2">
-              <button type="button" id="dlgCancelBtn" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-semibold">Cancelar</button>
-              <button type="submit" class="px-5 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold">Devolver</button>
+            <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+              <button type="button" id="dlgCancelBtn" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 font-semibold">Cancelar</button>
+              <button type="submit" class="px-5 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold border border-amber-600/30">Devolver</button>
             </div>
           </form>
         `,
@@ -643,20 +747,20 @@
         bodyHtml: `
           <form id="closeDialogForm" class="p-6 space-y-4 text-sm">
             <div>
-              <label for="dlgCloseResult" class="block text-xs font-bold uppercase text-slate-700 mb-1">Evaluación de Eficacia *</label>
-              <select id="dlgCloseResult" name="resultado_cierre" required class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50">
+              <label for="dlgCloseResult" class="block font-mono-code text-[11px] font-bold uppercase text-slate-700 mb-1">Evaluación de Eficacia *</label>
+              <select id="dlgCloseResult" name="resultado_cierre" required class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 text-slate-900">
                 <option value="IMPLEMENTADA_EFICAZ">Implementada y Eficaz</option>
                 <option value="IMPLEMENTADA_NO_EFICAZ">Implementada y No Eficaz</option>
                 <option value="NO_IMPLEMENTADA">No Implementada</option>
               </select>
             </div>
             <div>
-              <label for="dlgCloseNote" class="block text-xs font-bold uppercase text-slate-700 mb-1">Observación de cierre (opcional)</label>
-              <textarea id="dlgCloseNote" name="motivo" rows="2" maxlength="1000" class="w-full px-3.5 py-2 rounded-xl border border-slate-300"></textarea>
+              <label for="dlgCloseNote" class="block font-mono-code text-[11px] font-bold uppercase text-slate-700 mb-1">Observación de cierre (opcional)</label>
+              <textarea id="dlgCloseNote" name="motivo" rows="2" maxlength="1000" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-slate-900"></textarea>
             </div>
-            <div class="flex justify-end gap-2">
-              <button type="button" id="dlgCancelBtn" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-semibold">Cancelar</button>
-              <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 text-white font-bold">Aprobar Cierre</button>
+            <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+              <button type="button" id="dlgCancelBtn" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 font-semibold">Cancelar</button>
+              <button type="submit" class="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">Aprobar Cierre</button>
             </div>
           </form>
         `,
