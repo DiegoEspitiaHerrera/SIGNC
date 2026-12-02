@@ -61,7 +61,7 @@
       ANULADA: { cls: 'bg-slate-100 text-slate-700 border-slate-300', dot: 'bg-slate-500' }
     };
     const cfg = map[estado] || { cls: 'bg-slate-100 text-slate-800 border-slate-300', dot: 'bg-slate-500' };
-    return `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md font-mono-code text-[11px] font-bold uppercase tracking-wide border ${cfg.cls}"><span class="w-1.5 h-1.5 rounded-full ${cfg.dot}" aria-hidden="true"></span>${safe}</span>`;
+    return `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[11px] font-semibold uppercase tracking-wide border ${cfg.cls}"><span class="w-1.5 h-1.5 rounded-full ${cfg.dot}" aria-hidden="true"></span>${safe}</span>`;
   }
 
   const ApiClient = {

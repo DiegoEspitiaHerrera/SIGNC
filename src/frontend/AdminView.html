@@ -75,7 +75,7 @@
       container.innerHTML = `
         <div class="bg-white rounded-xl border border-slate-200 p-5 mb-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <p class="font-mono-code text-[11px] font-semibold uppercase tracking-wider text-amber-800 mb-1">Administración Multi-Tenant · Plataforma SIGNC</p>
+            <p class=" text-[11px] font-semibold uppercase tracking-wider text-amber-800 mb-1">Administración Multi-Tenant · Plataforma SIGNC</p>
             <h1 class="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight">Consola Global de Plataforma</h1>
             <p class="text-xs text-slate-600 mt-0.5">Monitoreo transversal de todas las empresas registradas en SIGNC.</p>
           </div>
@@ -86,37 +86,37 @@
 
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4 mb-6">
           <div class="bg-slate-900 text-white rounded-xl border border-slate-800 p-4 shadow-md flex flex-col justify-between">
-            <p class="font-mono-code text-[10px] font-bold uppercase tracking-wider text-slate-300">Empresas Activas</p>
+            <p class=" text-[10px] font-bold uppercase tracking-wider text-slate-300">Empresas Activas</p>
             <p class="text-3xl font-extrabold font-mono-code text-amber-400 mt-2">${activeEmps}<span class="text-sm text-slate-300"> / ${emps.length}</span></p>
-            <p class="font-mono-code text-[10px] text-slate-400 mt-2 pt-2 border-t border-slate-800">Tenants habilitados</p>
+            <p class=" text-[10px] text-slate-400 mt-2 pt-2 border-t border-slate-800">Tenants habilitados</p>
           </div>
           <div class="bg-slate-900 text-white rounded-xl border border-slate-800 p-4 shadow-md flex flex-col justify-between">
-            <p class="font-mono-code text-[10px] font-bold uppercase tracking-wider text-slate-300">Usuarios Activos</p>
+            <p class=" text-[10px] font-bold uppercase tracking-wider text-slate-300">Usuarios Activos</p>
             <p class="text-3xl font-extrabold font-mono-code text-emerald-400 mt-2">${activeUsers}</p>
-            <p class="font-mono-code text-[10px] text-slate-400 mt-2 pt-2 border-t border-slate-800">Cuentas operativas</p>
+            <p class=" text-[10px] text-slate-400 mt-2 pt-2 border-t border-slate-800">Cuentas operativas</p>
           </div>
           <div class="bg-slate-900 text-white rounded-xl border border-slate-800 p-4 shadow-md flex flex-col justify-between">
-            <p class="font-mono-code text-[10px] font-bold uppercase tracking-wider text-slate-300">Total SNC / OM</p>
+            <p class=" text-[10px] font-bold uppercase tracking-wider text-slate-300">Total SNC / OM</p>
             <p class="text-3xl font-extrabold font-mono-code text-sky-400 mt-2">${totalSnc}</p>
-            <p class="font-mono-code text-[10px] text-slate-400 mt-2 pt-2 border-t border-slate-800">Expedientes acumulados</p>
+            <p class=" text-[10px] text-slate-400 mt-2 pt-2 border-t border-slate-800">Expedientes acumulados</p>
           </div>
           <div class="bg-slate-900 text-white rounded-xl border border-slate-800 p-4 shadow-md flex flex-col justify-between">
-            <p class="font-mono-code text-[10px] font-bold uppercase tracking-wider text-slate-300">Auditorías 5S</p>
+            <p class=" text-[10px] font-bold uppercase tracking-wider text-slate-300">Auditorías 5S</p>
             <p class="text-3xl font-extrabold font-mono-code text-white mt-2">${totalAud}</p>
-            <p class="font-mono-code text-[10px] text-slate-400 mt-2 pt-2 border-t border-slate-800">Inspecciones en planta</p>
+            <p class=" text-[10px] text-slate-400 mt-2 pt-2 border-t border-slate-800">Inspecciones en planta</p>
           </div>
         </div>
 
         <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
           <div class="px-5 py-3.5 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
             <h2 id="admConsoleTableTitle" class="font-bold text-slate-900 text-sm">Actividad por Empresa</h2>
-            <span class="font-mono-code text-[11px] text-slate-600">${emps.length} registradas</span>
+            <span class=" text-[11px] text-slate-600">${emps.length} registradas</span>
           </div>
           <div tabindex="0" role="region" aria-labelledby="admConsoleTableTitle" class="signc-table-region overflow-x-auto">
             <table class="w-full text-left border-collapse text-sm">
               <caption class="visually-hidden">Resumen operativo de empresas registradas</caption>
               <thead>
-                <tr class="bg-slate-100 border-b-2 border-slate-900 font-mono-code text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                <tr class="bg-slate-100 border-b-2 border-slate-900 text-[11px] font-bold uppercase tracking-wider text-slate-700">
                   <th scope="col" class="py-3 px-4">Empresa</th>
                   <th scope="col" class="py-3 px-4">Estado</th>
                   <th scope="col" class="py-3 px-4 text-center">Áreas</th>
@@ -139,7 +139,7 @@
                         <span class="font-mono-code text-[11px] text-slate-600">${escapeHtml(e.id)} · NIT ${escapeHtml(e.nit || '—')}</span>
                       </th>
                       <td class="py-3.5 px-4">
-                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md font-mono-code text-[10px] font-bold uppercase border ${act ? 'bg-emerald-50 text-emerald-900 border-emerald-300' : 'bg-slate-100 text-slate-700 border-slate-300'}">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-bold uppercase border ${act ? 'bg-emerald-50 text-emerald-900 border-emerald-300' : 'bg-slate-100 text-slate-700 border-slate-300'}">
                           <span class="w-1.5 h-1.5 rounded-full ${act ? 'bg-emerald-600' : 'bg-slate-500'}" aria-hidden="true"></span>
                           ${act ? 'ACTIVA' : 'INACTIVA'}
                         </span>
@@ -172,7 +172,7 @@
       container.innerHTML = `
         <div class="bg-white rounded-xl border border-slate-200 p-5 mb-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <p class="font-mono-code text-[11px] font-semibold uppercase tracking-wider text-amber-800 mb-1">Estructura Organizacional</p>
+            <p class=" text-[11px] font-semibold uppercase tracking-wider text-amber-800 mb-1">Estructura Organizacional</p>
             <h1 class="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight">Empresas y Estructura</h1>
             <p class="text-xs text-slate-600 mt-0.5">Administra empresas, sus áreas, procesos y usuarios (incluyendo rol ADMIN_EMPRESA).</p>
           </div>
@@ -197,7 +197,7 @@
                       <h2 class="font-bold text-slate-900 text-base leading-tight mt-0.5">${escapeHtml(e.nombre)}</h2>
                       <p class="text-xs text-slate-600 font-mono-code mt-0.5">NIT: ${escapeHtml(e.nit || '—')}</p>
                     </div>
-                    <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md font-mono-code text-[10px] font-bold shrink-0 border ${active ? 'bg-emerald-50 text-emerald-900 border-emerald-300' : 'bg-slate-100 text-slate-700 border-slate-300'}">
+                    <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-bold shrink-0 border ${active ? 'bg-emerald-50 text-emerald-900 border-emerald-300' : 'bg-slate-100 text-slate-700 border-slate-300'}">
                       <span class="w-1.5 h-1.5 rounded-full ${active ? 'bg-emerald-600' : 'bg-slate-500'}" aria-hidden="true"></span>
                       ${active ? 'ACTIVA' : 'INACTIVA'}
                     </span>
@@ -223,7 +223,7 @@
           <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
             <div class="px-5 py-4 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-3 border-b border-slate-800">
               <div>
-                <span class="font-mono-code text-[10px] uppercase tracking-wider text-amber-400 font-bold">Estructura de Empresa</span>
+                <span class=" text-[10px] uppercase tracking-wider text-amber-400 font-bold">Estructura de Empresa</span>
                 <h2 class="text-base font-bold text-white">${escapeHtml(selEmp.nombre)}</h2>
               </div>
               <div role="tablist" aria-label="Secciones de estructura" class="flex flex-wrap gap-1.5 bg-slate-950 p-1 rounded-lg border border-slate-800 text-xs font-semibold">
@@ -248,7 +248,7 @@
       container.innerHTML = `
         <div class="bg-white rounded-xl border border-slate-200 p-5 mb-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <p class="font-mono-code text-[11px] font-semibold uppercase tracking-wider text-amber-800 mb-1">Parametrización SGC</p>
+            <p class=" text-[11px] font-semibold uppercase tracking-wider text-amber-800 mb-1">Parametrización SGC</p>
             <h1 class="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight">Catálogos Globales</h1>
             <p class="text-xs text-slate-600 mt-0.5">Listas maestras compartidas por todas las empresas (CFG_Catalogos · GLOBAL).</p>
           </div>
@@ -263,9 +263,9 @@
               return `
                 <div class="px-5 py-3.5 flex items-center justify-between gap-3 text-sm hover:bg-slate-50 transition">
                   <div class="flex flex-wrap items-center gap-2.5 min-w-0">
-                    <span class="font-mono-code text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-slate-900 text-amber-300">${escapeHtml(c.grupo)}</span>
+                    <span class=" text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-slate-900 text-amber-300">${escapeHtml(c.grupo)}</span>
                     <span class="font-semibold text-slate-900">${escapeHtml(c.valor)}</span>
-                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded font-mono-code text-[10px] font-semibold border ${act ? 'bg-emerald-50 text-emerald-900 border-emerald-200' : 'bg-slate-100 text-slate-600 border-slate-200'}">
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold border ${act ? 'bg-emerald-50 text-emerald-900 border-emerald-200' : 'bg-slate-100 text-slate-600 border-slate-200'}">
                       ${act ? 'Activo' : 'Inactivo'}
                     </span>
                   </div>
@@ -288,7 +288,7 @@
       container.innerHTML = `
         <div class="bg-white rounded-xl border border-slate-200 p-5 mb-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <p class="font-mono-code text-[11px] font-semibold uppercase tracking-wider text-amber-800 mb-1">Telemetría de Repositorio · Google Workspace</p>
+            <p class=" text-[11px] font-semibold uppercase tracking-wider text-amber-800 mb-1">Telemetría de Repositorio · Google Workspace</p>
             <h1 class="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight">Salud de Plataforma y Logs</h1>
             <p class="text-xs text-slate-600 mt-0.5">Capacidad de hojas en Google Sheets (umbral recomendado: 15,000 filas/hoja) y últimos eventos.</p>
           </div>
@@ -302,7 +302,7 @@
           <section class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
             <div class="flex items-center justify-between mb-4 pb-2.5 border-b border-slate-100">
               <h2 class="font-bold text-slate-900 text-sm">Uso por Tabla (Google Sheets)</h2>
-              <span class="font-mono-code text-[10px] font-semibold uppercase text-slate-600">Límite 15k filas</span>
+              <span class=" text-[10px] font-semibold uppercase text-slate-600">Límite 15k filas</span>
             </div>
             <div class="space-y-3 max-h-96 overflow-y-auto pr-1">
               ${h.sheetStats.map(s => {
@@ -323,7 +323,7 @@
           <section class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
             <div class="flex items-center justify-between mb-4 pb-2.5 border-b border-slate-100">
               <h2 class="font-bold text-slate-900 text-sm">Últimos 50 Eventos Globales (HIS_Historial)</h2>
-              <span class="font-mono-code text-[10px] font-semibold uppercase text-slate-600">Audit Log</span>
+              <span class=" text-[10px] font-semibold uppercase text-slate-600">Audit Log</span>
             </div>
             <div class="space-y-3 max-h-96 overflow-y-auto pr-1">
               ${h.recentLogs.length === 0 ? '<p class="text-xs text-slate-600">Sin eventos registrados.</p>' : h.recentLogs.map((l, i) => `
@@ -351,7 +351,7 @@
               <div class="min-w-0">
                 <p class="font-semibold text-slate-900 flex flex-wrap items-center gap-2">
                   <span>${escapeHtml(a.nombre)}</span>
-                  ${this.isTrue(a.requiere_datos_tecnicos) ? '<span class="font-mono-code text-[10px] px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-200 font-bold">Datos Técnicos Prod.</span>' : ''}
+                  ${this.isTrue(a.requiere_datos_tecnicos) ? '<span class=" text-[10px] px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-200 font-bold">Datos Técnicos Prod.</span>' : ''}
                 </p>
                 <span class="font-mono-code text-[11px] text-slate-600">${escapeHtml(a.id)} · ${this.isTrue(a.activa) ? 'Activa' : 'Inactiva'}</span>
               </div>
@@ -397,7 +397,7 @@
             <div class="py-3 flex items-center justify-between gap-3 text-sm">
               <div class="min-w-0">
                 <p class="font-semibold text-slate-900">${escapeHtml(u.nombre)} <span class="font-mono-code text-xs text-slate-600">(@${escapeHtml(u.usuario)})</span></p>
-                <p class="text-xs text-slate-600 mt-0.5">Rol: <strong class="font-mono-code text-amber-800">${escapeHtml(u.rol)}</strong> · Área: ${escapeHtml(areaName(u.area_id))} · ${this.isTrue(u.activo) ? 'Activo' : 'Inactivo'}</p>
+                <p class="text-xs text-slate-600 mt-0.5">Rol: <strong class=" text-amber-800">${escapeHtml(u.rol)}</strong> · Área: ${escapeHtml(areaName(u.area_id))} · ${this.isTrue(u.activo) ? 'Activo' : 'Inactivo'}</p>
               </div>
               <button type="button" data-adm-action="modal-usuario" data-id="${escapeHtml(u.id)}" aria-label="Editar usuario ${escapeHtml(u.nombre)}"
                 class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-800 text-xs font-semibold hover:bg-slate-50 shrink-0">Editar</button>
@@ -414,11 +414,11 @@
         bodyHtml: `
           <form id="admEmpForm" class="p-6 space-y-4 text-sm">
             <div>
-              <label for="admEmpNombre" class="block font-mono-code text-[11px] font-bold uppercase text-slate-700 mb-1">Nombre / Razón Social *</label>
+              <label for="admEmpNombre" class="block text-[11px] font-bold uppercase text-slate-700 mb-1">Nombre / Razón Social *</label>
               <input id="admEmpNombre" name="nombre" required value="${escapeHtml(emp.nombre || '')}" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-slate-900" />
             </div>
             <div>
-              <label for="admEmpNit" class="block font-mono-code text-[11px] font-bold uppercase text-slate-700 mb-1">NIT</label>
+              <label for="admEmpNit" class="block text-[11px] font-bold uppercase text-slate-700 mb-1">NIT</label>
               <input id="admEmpNit" name="nit" value="${escapeHtml(emp.nit || '')}" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 font-mono-code text-slate-900" />
             </div>
             ${id ? `<label for="admEmpActiva" class="flex items-center gap-2 text-xs font-semibold text-slate-800"><input id="admEmpActiva" name="activa" type="checkbox" ${this.isTrue(emp.activa) ? 'checked' : ''} /> Empresa activa</label>` : ''}
@@ -450,7 +450,7 @@
         bodyHtml: `
           <form id="admAreaForm" class="p-6 space-y-4 text-sm">
             <div>
-              <label for="admAreaNombre" class="block font-mono-code text-[11px] font-bold uppercase text-slate-700 mb-1">Nombre del Área *</label>
+              <label for="admAreaNombre" class="block text-[11px] font-bold uppercase text-slate-700 mb-1">Nombre del Área *</label>
               <input id="admAreaNombre" name="nombre" required value="${escapeHtml(a.nombre || '')}" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-slate-900" />
             </div>
             <label for="admAreaTec" class="flex items-center gap-2 text-xs font-semibold text-slate-700">
@@ -488,13 +488,13 @@
         bodyHtml: `
           <form id="admProForm" class="p-6 space-y-4 text-sm">
             <div>
-              <label for="admProArea" class="block font-mono-code text-[11px] font-bold uppercase text-slate-700 mb-1">Área *</label>
+              <label for="admProArea" class="block text-[11px] font-bold uppercase text-slate-700 mb-1">Área *</label>
               <select id="admProArea" name="area_id" required class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 text-slate-900">
                 ${areas.map(a => `<option value="${escapeHtml(a.id)}" ${p.area_id === a.id ? 'selected' : ''}>${escapeHtml(a.nombre)}</option>`).join('')}
               </select>
             </div>
             <div>
-              <label for="admProNombre" class="block font-mono-code text-[11px] font-bold uppercase text-slate-700 mb-1">Nombre del Proceso *</label>
+              <label for="admProNombre" class="block text-[11px] font-bold uppercase text-slate-700 mb-1">Nombre del Proceso *</label>
               <input id="admProNombre" name="nombre" required value="${escapeHtml(p.nombre || '')}" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-slate-900" />
             </div>
             ${id ? `<label for="admProActivo" class="flex items-center gap-2 text-xs font-semibold text-slate-800"><input id="admProActivo" name="activo" type="checkbox" ${this.isTrue(p.activo) ? 'checked' : ''} /> Proceso activo</label>` : ''}
@@ -529,23 +529,23 @@
           <form id="admUsrForm" class="p-6 space-y-3.5 text-sm">
             <div class="grid sm:grid-cols-2 gap-3">
               <div>
-                <label for="admUsrNombre" class="block font-mono-code text-[11px] font-bold uppercase text-slate-700 mb-1">Nombre completo *</label>
+                <label for="admUsrNombre" class="block text-[11px] font-bold uppercase text-slate-700 mb-1">Nombre completo *</label>
                 <input id="admUsrNombre" name="nombre" autocomplete="name" required value="${escapeHtml(u.nombre || '')}" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-slate-900" />
               </div>
               <div>
-                <label for="admUsrLogin" class="block font-mono-code text-[11px] font-bold uppercase text-slate-700 mb-1">Usuario de acceso *</label>
+                <label for="admUsrLogin" class="block text-[11px] font-bold uppercase text-slate-700 mb-1">Usuario de acceso *</label>
                 <input id="admUsrLogin" name="usuario" autocomplete="username" autocorrect="off" autocapitalize="none" required value="${escapeHtml(u.usuario || '')}" class="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono-code text-slate-900" />
               </div>
             </div>
             <div class="grid sm:grid-cols-2 gap-3">
               <div>
-                <label for="admUsrRol" class="block font-mono-code text-[11px] font-bold uppercase text-slate-700 mb-1">Rol en la Empresa *</label>
+                <label for="admUsrRol" class="block text-[11px] font-bold uppercase text-slate-700 mb-1">Rol en la Empresa *</label>
                 <select id="admUsrRol" name="rol" required class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 text-slate-900">
                   ${['ADMIN_EMPRESA', 'GERENCIA', 'COORDINADOR', 'LIDER', 'COLABORADOR'].map(r => `<option value="${r}" ${u.rol === r ? 'selected' : ''}>${r}</option>`).join('')}
                 </select>
               </div>
               <div>
-                <label for="admUsrArea" class="block font-mono-code text-[11px] font-bold uppercase text-slate-700 mb-1">Área</label>
+                <label for="admUsrArea" class="block text-[11px] font-bold uppercase text-slate-700 mb-1">Área</label>
                 <select id="admUsrArea" name="area_id" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 text-slate-900">
                   <option value="">-- Sin área / Gerencia --</option>
                   ${areas.map(a => `<option value="${escapeHtml(a.id)}" ${u.area_id === a.id ? 'selected' : ''}>${escapeHtml(a.nombre)}</option>`).join('')}
@@ -553,7 +553,7 @@
               </div>
             </div>
             <div>
-              <label for="admUsrPass" class="block font-mono-code text-[11px] font-bold uppercase text-slate-700 mb-1">${id ? 'Nueva Contraseña (mín. 8 caracteres, opcional)' : 'Contraseña inicial (mín. 8 caracteres) *'}</label>
+              <label for="admUsrPass" class="block text-[11px] font-bold uppercase text-slate-700 mb-1">${id ? 'Nueva Contraseña (mín. 8 caracteres, opcional)' : 'Contraseña inicial (mín. 8 caracteres) *'}</label>
               <input id="admUsrPass" name="password" type="password" minlength="8" autocomplete="new-password" ${id ? '' : 'required'} placeholder="••••••••" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-slate-900" />
             </div>
             ${id ? `<label for="admUsrActivo" class="flex items-center gap-2 text-xs font-semibold text-slate-800"><input id="admUsrActivo" name="activo" type="checkbox" ${this.isTrue(u.activo) ? 'checked' : ''} /> Usuario activo</label>` : ''}
@@ -589,13 +589,13 @@
         bodyHtml: `
           <form id="admCatForm" class="p-6 space-y-4 text-sm">
             <div>
-              <label for="admCatGrupo" class="block font-mono-code text-[11px] font-bold uppercase text-slate-700 mb-1">Grupo *</label>
+              <label for="admCatGrupo" class="block text-[11px] font-bold uppercase text-slate-700 mb-1">Grupo *</label>
               <select id="admCatGrupo" name="grupo" required class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 text-slate-900">
                 ${['ORIGEN', 'FUENTE_DETECCION', 'METODO_ANALISIS', 'TIPO_CORRECCION', 'CAT_COSTO'].map(g => `<option value="${g}" ${c.grupo === g ? 'selected' : ''}>${g}</option>`).join('')}
               </select>
             </div>
             <div>
-              <label for="admCatValor" class="block font-mono-code text-[11px] font-bold uppercase text-slate-700 mb-1">Valor visible *</label>
+              <label for="admCatValor" class="block text-[11px] font-bold uppercase text-slate-700 mb-1">Valor visible *</label>
               <input id="admCatValor" name="valor" required value="${escapeHtml(c.valor || '')}" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-slate-900" />
             </div>
             ${id ? `<label for="admCatActivo" class="flex items-center gap-2 text-xs font-semibold text-slate-800"><input id="admCatActivo" name="activo" type="checkbox" ${this.isTrue(c.activo) ? 'checked' : ''} /> Activo</label>` : ''}

@@ -78,7 +78,7 @@
       container.innerHTML = `
         <div class="bg-white rounded-xl border border-slate-200 p-5 mb-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <p class="font-mono-code text-[11px] font-semibold uppercase tracking-wider text-amber-800 mb-1">Registro Maestro SGC · ISO §10.2</p>
+            <p class=" text-[11px] font-semibold uppercase tracking-wider text-amber-800 mb-1">Registro Maestro SGC · ISO §10.2</p>
             <h1 class="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight">Salidas No Conformes y Mejoras</h1>
             <p class="text-xs text-slate-600 mt-0.5">Gestión de expedientes, análisis de causa raíz, planes de acción y costos COPQ.</p>
           </div>
@@ -161,7 +161,7 @@
             <table class="w-full text-left border-collapse">
               <caption id="sncTableCaption" class="visually-hidden">Listado de Salidas No Conformes y Oportunidades de Mejora</caption>
               <thead>
-                <tr class="bg-slate-100 border-b-2 border-slate-900 font-mono-code text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                <tr class="bg-slate-100 border-b-2 border-slate-900 text-[11px] font-bold uppercase tracking-wider text-slate-700">
                   <th scope="col" class="py-3 px-4">Consecutivo</th>
                   <th scope="col" class="py-3 px-4">Resumen Técnico</th>
                   <th scope="col" class="py-3 px-4">Área / Responsable</th>
@@ -183,7 +183,7 @@
                       <p class="text-slate-600">${escapeHtml(getUserName(h.responsable_actual_id))}</p>
                     </td>
                     <td class="py-3.5 px-4">
-                      <span class="inline-block font-mono-code text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-200">${escapeHtml(h.fase_actual)}</span>
+                      <span class="inline-block text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-200">${escapeHtml(h.fase_actual)}</span>
                     </td>
                     <td class="py-3.5 px-4">${renderEstadoBadge(h.estado_actual)}</td>
                     <td class="py-3.5 px-4 text-right">
@@ -206,7 +206,7 @@
               </div>
               <p class="text-sm font-semibold text-slate-900">${escapeHtml(h.resumen_solicitud)}</p>
               <div class="flex items-center justify-between text-xs text-slate-600 pt-2.5 border-t border-slate-100 gap-2">
-                <span class="min-w-0 truncate">${escapeHtml(getAreaName(h.area_asignada_id))} · <strong class="font-mono-code text-slate-800">${escapeHtml(h.fase_actual)}</strong></span>
+                <span class="min-w-0 truncate">${escapeHtml(getAreaName(h.area_asignada_id))} · <strong class=" text-slate-800">${escapeHtml(h.fase_actual)}</strong></span>
                 <button type="button" data-snc-action="open-detail" data-id="${escapeHtml(h.id)}"
                   class="px-3.5 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold shrink-0">Abrir</button>
               </div>
@@ -223,7 +223,7 @@
           <form id="sncCreateForm" class="p-6 space-y-4 text-sm">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label for="newTipo" class="block font-mono-code text-[11px] font-bold uppercase text-slate-700 mb-1">Tipo de Hallazgo *</label>
+                <label for="newTipo" class="block text-[11px] font-bold uppercase text-slate-700 mb-1">Tipo de Hallazgo *</label>
                 <select id="newTipo" name="tipo_hallazgo" required class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 text-slate-900">
                   <option value="SNC_REAL">Salida No Conforme (Real)</option>
                   <option value="SNC_POTENCIAL">Salida No Conforme (Potencial)</option>
@@ -231,28 +231,28 @@
                 </select>
               </div>
               <div>
-                <label for="newAreaIden" class="block font-mono-code text-[11px] font-bold uppercase text-slate-700 mb-1">Área donde se identifica *</label>
+                <label for="newAreaIden" class="block text-[11px] font-bold uppercase text-slate-700 mb-1">Área donde se identifica *</label>
                 <select id="newAreaIden" name="area_identifica_id" required class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 text-slate-900">
                   ${AppState.areas.map(a => `<option value="${escapeHtml(a.id)}" ${a.id === AppState.user.area_id ? 'selected' : ''}>${escapeHtml(a.nombre)}</option>`).join('')}
                 </select>
               </div>
             </div>
             <div>
-              <label for="newResumen" class="block font-mono-code text-[11px] font-bold uppercase text-slate-700 mb-1">Resumen corto y diciente *</label>
+              <label for="newResumen" class="block text-[11px] font-bold uppercase text-slate-700 mb-1">Resumen corto y diciente *</label>
               <input id="newResumen" name="resumen_solicitud" type="text" required maxlength="180"
                 placeholder="Ej. Lámina calibre 16 con rayaduras en proceso de doblez OP-412"
                 class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-slate-900 focus:border-amber-600" />
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-slate-200">
               <div>
-                <label for="newAreaAsig" class="block font-mono-code text-[11px] font-bold uppercase text-slate-700 mb-1">Asignar a Área (Opcional)</label>
+                <label for="newAreaAsig" class="block text-[11px] font-bold uppercase text-slate-700 mb-1">Asignar a Área (Opcional)</label>
                 <select id="newAreaAsig" name="area_asignada_id" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 text-slate-900">
                   <option value="">-- Dejar pendiente en Solicitud --</option>
                   ${AppState.areas.map(a => `<option value="${escapeHtml(a.id)}">${escapeHtml(a.nombre)}</option>`).join('')}
                 </select>
               </div>
               <div>
-                <label for="newResp" class="block font-mono-code text-[11px] font-bold uppercase text-slate-700 mb-1">Responsable (Opcional)</label>
+                <label for="newResp" class="block text-[11px] font-bold uppercase text-slate-700 mb-1">Responsable (Opcional)</label>
                 <select id="newResp" name="responsable_actual_id" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 text-slate-900">
                   <option value="">-- Coordinador del área --</option>
                   ${AppState.usuarios.map(u => `<option value="${escapeHtml(u.id)}">${escapeHtml(u.nombre)} (${escapeHtml(u.rol)})</option>`).join('')}
@@ -331,7 +331,7 @@
               <span aria-hidden="true">←</span>
               <span>Volver a la bandeja</span>
             </button>
-            <span class="hidden sm:inline font-mono-code text-[11px] uppercase tracking-wider text-slate-600">Expediente Digital · ISO §10.2</span>
+            <span class="hidden sm:inline text-[11px] uppercase tracking-wider text-slate-600">Expediente Digital · ISO §10.2</span>
           </div>
           <div class="flex flex-wrap gap-2">
             ${!isClosed && h.fase_actual === 'ASIGNACION' ? `<button type="button" data-snc-action="aceptar" class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">✓ Aceptar NC</button>` : ''}
@@ -351,17 +351,17 @@
                 <div class="flex items-center gap-2.5 flex-wrap">
                   <span class="font-mono-code text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight">${escapeHtml(h.consecutivo)}</span>
                   ${renderEstadoBadge(h.estado_actual)}
-                  <span class="font-mono-code text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">${escapeHtml(h.tipo_hallazgo)}</span>
+                  <span class=" text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">${escapeHtml(h.tipo_hallazgo)}</span>
                 </div>
                 <h1 class="text-lg md:text-xl font-bold text-slate-900 leading-snug">${escapeHtml(h.resumen_solicitud)}</h1>
               </div>
               <div class="grid grid-cols-2 gap-3 bg-slate-50 border border-slate-200 rounded-lg px-3.5 py-2.5 shrink-0 text-xs">
                 <div>
-                  <span class="block font-mono-code text-[10px] uppercase tracking-wider text-slate-600">Detección</span>
+                  <span class="block text-[10px] uppercase tracking-wider text-slate-600">Detección</span>
                   <span class="font-mono-code font-bold text-slate-900">${escapeHtml(String(h.fecha_deteccion || '').substring(0, 10))}</span>
                 </div>
                 <div class="border-l border-slate-200 pl-3">
-                  <span class="block font-mono-code text-[10px] uppercase tracking-wider text-slate-600">Pausa Acum.</span>
+                  <span class="block text-[10px] uppercase tracking-wider text-slate-600">Pausa Acum.</span>
                   <span class="font-mono-code font-bold text-amber-800">${escapeHtml(h.tiempo_pausado_min || 0)} min</span>
                 </div>
               </div>
@@ -369,21 +369,21 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 bg-slate-50 border border-slate-200 rounded-lg text-xs">
               <div>
-                <span class="block font-mono-code text-[10px] uppercase tracking-wider text-slate-600">Solicitante</span>
+                <span class="block text-[10px] uppercase tracking-wider text-slate-600">Solicitante</span>
                 <span class="font-bold text-slate-900 block mt-0.5">${escapeHtml(getUserName(h.solicitante_id))}</span>
               </div>
               <div>
-                <span class="block font-mono-code text-[10px] uppercase tracking-wider text-slate-600">Área Asignada</span>
+                <span class="block text-[10px] uppercase tracking-wider text-slate-600">Área Asignada</span>
                 <span class="font-bold text-slate-900 block mt-0.5">${escapeHtml(getAreaName(h.area_asignada_id))}</span>
               </div>
               <div>
-                <span class="block font-mono-code text-[10px] uppercase tracking-wider text-slate-600">Responsable Actual</span>
+                <span class="block text-[10px] uppercase tracking-wider text-slate-600">Responsable Actual</span>
                 <span class="font-bold text-slate-900 block mt-0.5">${escapeHtml(getUserName(h.responsable_actual_id))}</span>
               </div>
             </div>
 
             <div>
-              <div class="flex items-center justify-between mb-2 font-mono-code text-[10px] uppercase tracking-wider text-slate-600">
+              <div class="flex items-center justify-between mb-2 text-[10px] uppercase tracking-wider text-slate-600">
                 <span>Flujo de Disposición Técnica (Workflow ISO)</span>
                 <span class="font-bold text-amber-800">Fase ${curIdx >= 0 ? curIdx + 1 : 1} de ${fases.length}</span>
               </div>
@@ -419,15 +419,15 @@
               <section class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
                 <div class="flex items-center justify-between mb-3 pb-2.5 border-b border-slate-100">
                   <h2 class="font-bold text-slate-900 text-base">Asignar Solicitud</h2>
-                  <span class="font-mono-code text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-amber-100 text-amber-900">Fase 01</span>
+                  <span class=" text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-amber-100 text-amber-900">Fase 01</span>
                 </div>
                 <div class="grid sm:grid-cols-2 gap-3 mb-4">
                   <div>
-                    <label for="asigArea" class="block font-mono-code text-[11px] font-bold uppercase text-slate-700 mb-1">Área Destino</label>
+                    <label for="asigArea" class="block text-[11px] font-bold uppercase text-slate-700 mb-1">Área Destino</label>
                     <select id="asigArea" name="area_asignada_id" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 text-sm text-slate-900">${AppState.areas.map(a => `<option value="${escapeHtml(a.id)}">${escapeHtml(a.nombre)}</option>`).join('')}</select>
                   </div>
                   <div>
-                    <label for="asigResp" class="block font-mono-code text-[11px] font-bold uppercase text-slate-700 mb-1">Responsable</label>
+                    <label for="asigResp" class="block text-[11px] font-bold uppercase text-slate-700 mb-1">Responsable</label>
                     <select id="asigResp" name="responsable_actual_id" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 text-sm text-slate-900"><option value="">-- Coordinador del área --</option>${AppState.usuarios.map(u => `<option value="${escapeHtml(u.id)}">${escapeHtml(u.nombre)}</option>`).join('')}</select>
                   </div>
                 </div>
@@ -441,32 +441,32 @@
                   <h2 class="font-bold text-slate-900 text-base">Desarrollo del Hallazgo</h2>
                   <p class="text-xs text-slate-600">Caracterización técnica y variables de proceso</p>
                 </div>
-                ${isProd ? '<span class="font-mono-code text-[10px] font-bold uppercase px-2.5 py-1 rounded bg-amber-100 text-amber-900 border border-amber-300">Campos Técnicos Producción</span>' : '<span class="font-mono-code text-[10px] font-semibold uppercase px-2 py-0.5 rounded bg-slate-100 text-slate-700">Fase 03</span>'}
+                ${isProd ? '<span class=" text-[10px] font-bold uppercase px-2.5 py-1 rounded bg-amber-100 text-amber-900 border border-amber-300">Campos Técnicos Producción</span>' : '<span class=" text-[10px] font-semibold uppercase px-2 py-0.5 rounded bg-slate-100 text-slate-700">Fase 03</span>'}
               </div>
 
               <div class="space-y-4 text-sm">
                 <div>
-                  <label for="devDetalle" class="block font-mono-code text-[11px] font-bold uppercase text-slate-700 mb-1.5">Descripción detallada</label>
+                  <label for="devDetalle" class="block text-[11px] font-bold uppercase text-slate-700 mb-1.5">Descripción detallada</label>
                   <textarea id="devDetalle" name="descripcion_detalle" rows="3" ${isClosed ? 'disabled' : ''} placeholder="Describe Qué, Por qué, Cuándo, Cómo, Dónde, Cliente/Proyecto..."
                     class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-900 focus:border-amber-600 disabled:bg-slate-50 disabled:text-slate-700">${escapeHtml(h.descripcion_detalle || '')}</textarea>
                 </div>
                 <div class="grid sm:grid-cols-3 gap-3">
                   <div>
-                    <label for="devOrigen" class="block font-mono-code text-[11px] font-bold uppercase text-slate-700 mb-1">Origen SNC</label>
+                    <label for="devOrigen" class="block text-[11px] font-bold uppercase text-slate-700 mb-1">Origen SNC</label>
                     <select id="devOrigen" name="origen_snc" ${isClosed ? 'disabled' : ''} class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 text-slate-900 disabled:text-slate-700">
                       <option value="">-- Seleccionar --</option>
                       ${catByGroup('ORIGEN').map(c => `<option value="${escapeHtml(c.valor)}" ${h.origen_snc === c.valor ? 'selected' : ''}>${escapeHtml(c.valor)}</option>`).join('')}
                     </select>
                   </div>
                   <div>
-                    <label for="devFuente" class="block font-mono-code text-[11px] font-bold uppercase text-slate-700 mb-1">Fuente Detección</label>
+                    <label for="devFuente" class="block text-[11px] font-bold uppercase text-slate-700 mb-1">Fuente Detección</label>
                     <select id="devFuente" name="fuente_deteccion" ${isClosed ? 'disabled' : ''} class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 text-slate-900 disabled:text-slate-700">
                       <option value="">-- Seleccionar --</option>
                       ${catByGroup('FUENTE_DETECCION').map(c => `<option value="${escapeHtml(c.valor)}" ${h.fuente_deteccion === c.valor ? 'selected' : ''}>${escapeHtml(c.valor)}</option>`).join('')}
                     </select>
                   </div>
                   <div>
-                    <label for="devInvArea" class="block font-mono-code text-[11px] font-bold uppercase text-slate-700 mb-1">Área Involucrada</label>
+                    <label for="devInvArea" class="block text-[11px] font-bold uppercase text-slate-700 mb-1">Área Involucrada</label>
                     <select id="devInvArea" name="involucrado_area_id" ${isClosed ? 'disabled' : ''} class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 text-slate-900 disabled:text-slate-700">
                       <option value="">-- Seleccionar --</option>
                       ${AppState.areas.map(a => `<option value="${escapeHtml(a.id)}" ${h.involucrado_area_id === a.id ? 'selected' : ''}>${escapeHtml(a.nombre)}</option>`).join('')}
@@ -477,24 +477,24 @@
                 ${isProd ? `
                   <div class="p-4 rounded-xl bg-amber-50/70 border border-amber-300 space-y-3">
                     <div class="flex items-center justify-between gap-2">
-                      <span class="font-mono-code text-[11px] font-bold uppercase tracking-wider text-amber-900">Datos Técnicos de Producción</span>
-                      <span class="font-mono-code text-[10px] font-bold px-2 py-0.5 rounded bg-amber-200/70 text-amber-900">METROLOGÍA / OP</span>
+                      <span class=" text-[11px] font-bold uppercase tracking-wider text-amber-900">Datos Técnicos de Producción</span>
+                      <span class=" text-[10px] font-bold px-2 py-0.5 rounded bg-amber-200/70 text-amber-900">METROLOGÍA / OP</span>
                     </div>
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
                       <div class="bg-white p-2.5 rounded-lg border border-amber-200">
-                        <label for="tecCalibre" class="block font-mono-code text-[10px] font-bold uppercase text-amber-900 mb-1">Calibre</label>
+                        <label for="tecCalibre" class="block text-[10px] font-bold uppercase text-amber-900 mb-1">Calibre</label>
                         <input id="tecCalibre" name="calibre" value="${escapeHtml(tec.calibre || '')}" ${isClosed ? 'disabled' : ''} placeholder="Ej. Cal. 16" class="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-slate-50 text-xs font-mono-code text-slate-900 focus:bg-white" />
                       </div>
                       <div class="bg-white p-2.5 rounded-lg border border-amber-200">
-                        <label for="tecLongitud" class="block font-mono-code text-[10px] font-bold uppercase text-amber-900 mb-1">Longitud</label>
+                        <label for="tecLongitud" class="block text-[10px] font-bold uppercase text-amber-900 mb-1">Longitud</label>
                         <input id="tecLongitud" name="longitud" value="${escapeHtml(tec.longitud || '')}" ${isClosed ? 'disabled' : ''} placeholder="Ej. 2,440 mm" class="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-slate-50 text-xs font-mono-code text-slate-900 focus:bg-white" />
                       </div>
                       <div class="bg-white p-2.5 rounded-lg border border-amber-200">
-                        <label for="tecPeso" class="block font-mono-code text-[10px] font-bold uppercase text-amber-900 mb-1">Peso (kg)</label>
+                        <label for="tecPeso" class="block text-[10px] font-bold uppercase text-amber-900 mb-1">Peso (kg)</label>
                         <input id="tecPeso" name="peso" value="${escapeHtml(tec.peso || '')}" ${isClosed ? 'disabled' : ''} placeholder="Ej. 184.5" inputmode="decimal" class="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-slate-50 text-xs font-mono-code text-slate-900 focus:bg-white" />
                       </div>
                       <div class="bg-white p-2.5 rounded-lg border border-amber-200">
-                        <label for="tecMaquina" class="block font-mono-code text-[10px] font-bold uppercase text-amber-900 mb-1">Maquinaria / OP</label>
+                        <label for="tecMaquina" class="block text-[10px] font-bold uppercase text-amber-900 mb-1">Maquinaria / OP</label>
                         <input id="tecMaquina" name="maquinaria" value="${escapeHtml(tec.maquinaria || '')}" ${isClosed ? 'disabled' : ''} placeholder="Ej. CNC-02 / OP-412" class="w-full px-2.5 py-1.5 rounded border border-slate-300 bg-slate-50 text-xs font-mono-code text-slate-900 focus:bg-white" />
                       </div>
                     </div>
@@ -516,18 +516,18 @@
                   <h2 class="font-bold text-slate-900 text-base">Análisis, Planes de Acción y Costos</h2>
                   <p class="text-xs text-slate-600">Causa raíz, contención y valoración COPQ</p>
                 </div>
-                <span class="font-mono-code text-[10px] font-semibold uppercase px-2 py-0.5 rounded bg-slate-100 text-slate-700">Fase 04</span>
+                <span class=" text-[10px] font-semibold uppercase px-2 py-0.5 rounded bg-slate-100 text-slate-700">Fase 04</span>
               </div>
 
               ${h.tipo_hallazgo === 'OPORTUNIDAD_MEJORA' ? `
                 <div class="space-y-2">
-                  <label for="omBeneficios" class="block font-mono-code text-[11px] font-bold uppercase text-slate-700">Beneficios de la Oportunidad de Mejora</label>
+                  <label for="omBeneficios" class="block text-[11px] font-bold uppercase text-slate-700">Beneficios de la Oportunidad de Mejora</label>
                   <textarea id="omBeneficios" name="beneficios_oportunidad" rows="2" ${isClosed || h.fase_actual !== 'ANALISIS' ? 'disabled' : ''} class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs text-slate-900 disabled:bg-slate-50">${escapeHtml(h.beneficios_oportunidad || '')}</textarea>
                 </div>
               ` : `
                 <div class="space-y-3">
-                  <h3 class="font-mono-code text-[11px] font-bold uppercase tracking-wider text-slate-700">Análisis de Causa Raíz</h3>
-                  ${d.analisis.length > 0 ? `<div class="space-y-2">${d.analisis.map(a => `<div class="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs flex items-start gap-2.5"><span class="font-mono-code text-[10px] font-bold px-2 py-0.5 rounded bg-slate-900 text-amber-300 shrink-0">${escapeHtml(a.metodo)}</span><span class="text-slate-800 leading-relaxed">${escapeHtml(a.causa_raiz)}</span></div>`).join('')}</div>` : '<p class="text-xs text-slate-600">Sin análisis de causa raíz registrados aún.</p>'}
+                  <h3 class=" text-[11px] font-bold uppercase tracking-wider text-slate-700">Análisis de Causa Raíz</h3>
+                  ${d.analisis.length > 0 ? `<div class="space-y-2">${d.analisis.map(a => `<div class="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs flex items-start gap-2.5"><span class=" text-[10px] font-bold px-2 py-0.5 rounded bg-slate-900 text-amber-300 shrink-0">${escapeHtml(a.metodo)}</span><span class="text-slate-800 leading-relaxed">${escapeHtml(a.causa_raiz)}</span></div>`).join('')}</div>` : '<p class="text-xs text-slate-600">Sin análisis de causa raíz registrados aún.</p>'}
                   ${!isClosed && h.fase_actual === 'ANALISIS' ? `
                     <div class="grid sm:grid-cols-3 gap-2 pt-2">
                       <div>
@@ -545,7 +545,7 @@
               `}
 
               <div class="pt-4 border-t border-slate-200 space-y-3">
-                <h3 class="font-mono-code text-[11px] font-bold uppercase tracking-wider text-slate-700">Planes / Actividades</h3>
+                <h3 class=" text-[11px] font-bold uppercase tracking-wider text-slate-700">Planes / Actividades</h3>
                 ${d.actividades.length > 0 ? `
                   <div class="space-y-2">
                     ${d.actividades.map(act => `<div class="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs flex flex-wrap items-center justify-between gap-2"><span class="font-medium text-slate-900">${escapeHtml(act.descripcion)}</span><span class="font-mono-code text-[11px] font-semibold px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">${escapeHtml(String(act.fecha_limite || '').substring(0, 10))}</span></div>`).join('')}
@@ -574,7 +574,7 @@
               <div class="pt-4 border-t border-slate-200 space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-2 p-3.5 rounded-xl bg-slate-900 text-white">
                   <div>
-                    <span class="block font-mono-code text-[10px] uppercase tracking-wider text-slate-300">Costos de No Calidad (COPQ)</span>
+                    <span class="block text-[10px] uppercase tracking-wider text-slate-300">Costos de No Calidad (COPQ)</span>
                     <span class="text-xs text-slate-300">${d.costos.length} registro(s) en este expediente</span>
                   </div>
                   <span class="font-mono-code text-lg font-extrabold text-amber-400">$${totalCosto.toLocaleString()}</span>
@@ -608,14 +608,14 @@
             <section class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
               <div class="flex items-center justify-between mb-3 pb-2.5 border-b border-slate-100">
                 <h2 class="font-bold text-slate-900 text-sm">Evidencias (Drive)</h2>
-                <span class="font-mono-code text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">${d.evidencias.length} ARCHIVOS</span>
+                <span class=" text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">${d.evidencias.length} ARCHIVOS</span>
               </div>
               <div class="space-y-2 mb-3">
                 ${d.evidencias.length === 0 ? '<p class="text-xs text-slate-600 py-2">Sin archivos adjuntos.</p>' : d.evidencias.map(e => `
                   <a href="${escapeHtml(safeUrl(e.url))}" target="_blank" rel="noopener noreferrer"
                     class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs font-semibold text-sky-800 transition">
                     <span class="truncate">📎 ${escapeHtml(e.nombre_archivo)}</span>
-                    <span class="font-mono-code text-[10px] text-slate-600 shrink-0">Abrir ↗</span>
+                    <span class=" text-[10px] text-slate-600 shrink-0">Abrir ↗</span>
                   </a>
                 `).join('')}
               </div>
@@ -630,7 +630,7 @@
             <section class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
               <div class="flex items-center justify-between mb-3 pb-2.5 border-b border-slate-100">
                 <h2 class="font-bold text-slate-900 text-sm">Historial Cronológico</h2>
-                <span class="font-mono-code text-[10px] font-semibold uppercase text-slate-600">Audit Trail</span>
+                <span class=" text-[10px] font-semibold uppercase text-slate-600">Audit Trail</span>
               </div>
               <div class="space-y-3 max-h-80 overflow-y-auto pr-1">
                 ${d.historial.toReversed().map((x, i) => `
@@ -684,7 +684,7 @@
         bodyHtml: `
           <form id="reasonDialogForm" class="p-6 space-y-4 text-sm">
             <div>
-              <label for="dlgReasonText" class="block font-mono-code text-[11px] font-bold uppercase text-slate-700 mb-1.5">${escapeHtml(labelText)} *</label>
+              <label for="dlgReasonText" class="block text-[11px] font-bold uppercase text-slate-700 mb-1.5">${escapeHtml(labelText)} *</label>
               <textarea id="dlgReasonText" name="motivo" required rows="3" maxlength="1000" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-slate-900"></textarea>
             </div>
             <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
@@ -713,13 +713,13 @@
         bodyHtml: `
           <form id="returnDialogForm" class="p-6 space-y-4 text-sm">
             <div>
-              <label for="dlgReturnFase" class="block font-mono-code text-[11px] font-bold uppercase text-slate-700 mb-1">Fase destino *</label>
+              <label for="dlgReturnFase" class="block text-[11px] font-bold uppercase text-slate-700 mb-1">Fase destino *</label>
               <select id="dlgReturnFase" name="fase_destino" required class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 text-slate-900">
                 ${targets.map(f => `<option value="${f}">${f}</option>`).join('')}
               </select>
             </div>
             <div>
-              <label for="dlgReturnMotivo" class="block font-mono-code text-[11px] font-bold uppercase text-slate-700 mb-1">Motivo obligatorio *</label>
+              <label for="dlgReturnMotivo" class="block text-[11px] font-bold uppercase text-slate-700 mb-1">Motivo obligatorio *</label>
               <textarea id="dlgReturnMotivo" name="motivo" required rows="3" maxlength="1000" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-slate-900"></textarea>
             </div>
             <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
@@ -747,7 +747,7 @@
         bodyHtml: `
           <form id="closeDialogForm" class="p-6 space-y-4 text-sm">
             <div>
-              <label for="dlgCloseResult" class="block font-mono-code text-[11px] font-bold uppercase text-slate-700 mb-1">Evaluación de Eficacia *</label>
+              <label for="dlgCloseResult" class="block text-[11px] font-bold uppercase text-slate-700 mb-1">Evaluación de Eficacia *</label>
               <select id="dlgCloseResult" name="resultado_cierre" required class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 text-slate-900">
                 <option value="IMPLEMENTADA_EFICAZ">Implementada y Eficaz</option>
                 <option value="IMPLEMENTADA_NO_EFICAZ">Implementada y No Eficaz</option>
@@ -755,7 +755,7 @@
               </select>
             </div>
             <div>
-              <label for="dlgCloseNote" class="block font-mono-code text-[11px] font-bold uppercase text-slate-700 mb-1">Observación de cierre (opcional)</label>
+              <label for="dlgCloseNote" class="block text-[11px] font-bold uppercase text-slate-700 mb-1">Observación de cierre (opcional)</label>
               <textarea id="dlgCloseNote" name="motivo" rows="2" maxlength="1000" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-slate-900"></textarea>
             </div>
             <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">

@@ -53,7 +53,7 @@
       container.innerHTML = `
         <div class="bg-white rounded-xl border border-slate-200 p-5 mb-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <p class="font-mono-code text-[11px] font-semibold uppercase tracking-wider text-amber-800 mb-1">Inspección en Planta · Metodología 5S</p>
+            <p class=" text-[11px] font-semibold uppercase tracking-wider text-amber-800 mb-1">Inspección en Planta · Metodología 5S</p>
             <h1 class="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight">Auditorías 5S e ISO</h1>
             <p class="text-xs text-slate-600 mt-0.5">Evaluación por área con puntaje automático y generación de No Conformidades.</p>
           </div>
@@ -81,7 +81,7 @@
                     <div class="space-y-2.5">
                       <div class="flex items-center justify-between gap-2">
                         <span class="font-mono-code text-xs font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-900 border border-slate-200">${escapeHtml(a.consecutivo)}</span>
-                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md font-mono-code text-[10px] font-bold uppercase border ${isFinal ? 'bg-emerald-50 text-emerald-900 border-emerald-300' : 'bg-sky-50 text-sky-900 border-sky-300'}">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-bold uppercase border ${isFinal ? 'bg-emerald-50 text-emerald-900 border-emerald-300' : 'bg-sky-50 text-sky-900 border-sky-300'}">
                           <span class="w-1.5 h-1.5 rounded-full ${isFinal ? 'bg-emerald-600' : 'bg-sky-600'}" aria-hidden="true"></span>
                           ${escapeHtml(a.estado)}
                         </span>
@@ -95,7 +95,7 @@
                     <div class="space-y-3">
                       <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
                         <div class="flex justify-between items-baseline text-xs font-semibold mb-1.5">
-                          <span class="font-mono-code text-[10px] uppercase tracking-wider text-slate-600">Cumplimiento 5S</span>
+                          <span class=" text-[10px] uppercase tracking-wider text-slate-600">Cumplimiento 5S</span>
                           <span class="font-mono-code text-sm font-extrabold text-slate-900">${pct}%</span>
                         </div>
                         <progress class="signc-progress ${progClass}" value="${pct}" max="100" aria-label="Cumplimiento ${pct}%"></progress>
@@ -122,20 +122,20 @@
         bodyHtml: `
           <form id="audCreateForm" class="p-6 space-y-4 text-sm">
             <div>
-              <label for="audPlt" class="block font-mono-code text-[11px] font-bold uppercase text-slate-700 mb-1">Plantilla *</label>
+              <label for="audPlt" class="block text-[11px] font-bold uppercase text-slate-700 mb-1">Plantilla *</label>
               <select id="audPlt" name="plantilla_id" required class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 text-slate-900">
                 ${this.data.plantillas.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.nombre)} (v${escapeHtml(p.version)})</option>`).join('')}
               </select>
             </div>
             <div class="grid sm:grid-cols-2 gap-4">
               <div>
-                <label for="audArea" class="block font-mono-code text-[11px] font-bold uppercase text-slate-700 mb-1">Área a Auditar *</label>
+                <label for="audArea" class="block text-[11px] font-bold uppercase text-slate-700 mb-1">Área a Auditar *</label>
                 <select id="audArea" name="area_id" required class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 text-slate-900">
                   ${AppState.areas.map(a => `<option value="${escapeHtml(a.id)}">${escapeHtml(a.nombre)}</option>`).join('')}
                 </select>
               </div>
               <div>
-                <label for="audResp" class="block font-mono-code text-[11px] font-bold uppercase text-slate-700 mb-1">Responsable del Área</label>
+                <label for="audResp" class="block text-[11px] font-bold uppercase text-slate-700 mb-1">Responsable del Área</label>
                 <select id="audResp" name="responsable_area_id" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 text-slate-900">
                   <option value="">-- Seleccionar --</option>
                   ${AppState.usuarios.map(u => `<option value="${escapeHtml(u.id)}">${escapeHtml(u.nombre)}</option>`).join('')}
@@ -274,7 +274,7 @@
               <span class="font-mono-code text-xs font-bold text-slate-600">${escapeHtml(a.consecutivo)}</span>
               <h1 class="text-lg md:text-xl font-extrabold text-slate-900 mt-0.5">Área: ${escapeHtml(getAreaName(a.area_id))}</h1>
             </div>
-            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-md font-mono-code text-xs font-bold uppercase border ${isFinal ? 'bg-emerald-50 text-emerald-900 border-emerald-300' : 'bg-sky-50 text-sky-900 border-sky-300'}">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-bold uppercase border ${isFinal ? 'bg-emerald-50 text-emerald-900 border-emerald-300' : 'bg-sky-50 text-sky-900 border-sky-300'}">
               <span class="w-1.5 h-1.5 rounded-full ${isFinal ? 'bg-emerald-600' : 'bg-sky-600'}" aria-hidden="true"></span>
               ${escapeHtml(a.estado)}
             </span>
@@ -292,7 +292,7 @@
                   <div>
                     <div class="flex items-center gap-2 mb-1.5">
                       <span class="font-mono-code text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">0${idx + 1}</span>
-                      <span class="font-mono-code text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-900 text-amber-400">${escapeHtml(c.categoria)}</span>
+                      <span class=" text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-900 text-amber-400">${escapeHtml(c.categoria)}</span>
                     </div>
                     <p class="text-sm font-semibold text-slate-900">${escapeHtml(c.pregunta)}</p>
                   </div>
