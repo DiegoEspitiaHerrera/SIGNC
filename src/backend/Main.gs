@@ -234,6 +234,18 @@ function apiFinalizeAudit(token, payload) {
 }
 
 /**
+ * Endpoint RPC: Anular auditoría 5S con motivo obligatorio.
+ */
+function apiAnnulAudit(token, payload) {
+  try {
+    var user = requireOperationalSession(token);
+    return okResponse(audAnnul(user, payload));
+  } catch (err) {
+    return errorResponse(err);
+  }
+}
+
+/**
  * Endpoint RPC: KPIs consolidados de Calidad.
  */
 function apiGetKpis(token) {

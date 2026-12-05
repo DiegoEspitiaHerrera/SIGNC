@@ -26,6 +26,7 @@
         if (act === 'open-create') this.openCreateModal();
         else if (act === 'open-detail') this.openDetail(btn.getAttribute('data-id'));
         else if (act === 'back-list') this.loadAndRender(container);
+        else if (act === 'annul') this.openAnnulModal();
         else if (act === 'set-answer') {
           this.setAnswer(btn.getAttribute('data-crit-id'), btn.getAttribute('data-val'));
         } else if (act === 'finalize') this.finalize();
@@ -93,6 +94,7 @@
                 <option value="TODOS" ${this.filter.estado === 'TODOS' ? 'selected' : ''}>Todos los Estados</option>
                 <option value="EN_CURSO" ${this.filter.estado === 'EN_CURSO' ? 'selected' : ''}>EN_CURSO</option>
                 <option value="FINALIZADA" ${this.filter.estado === 'FINALIZADA' ? 'selected' : ''}>FINALIZADA</option>
+                <option value="ANULADA" ${this.filter.estado === 'ANULADA' ? 'selected' : ''}>ANULADA</option>
               </select>
             </div>
             <div class="text-xs text-slate-600 sm:text-right">
@@ -112,15 +114,23 @@
               const pct = Number(a.porcentaje) || 0;
               const progClass = pct >= 85 ? 'good' : pct >= 65 ? '' : 'danger';
               const isFinal = a.estado === 'FINALIZADA';
+              const isAnulada = a.estado === 'ANULADA';
+              const barCls = isFinal ? 'bg-emerald-600' : isAnulada ? 'bg-slate-400' : 'bg-sky-600';
+              const badgeCls = isFinal
+                ? 'bg-emerald-50 text-emerald-900 border-emerald-300'
+                : isAnulada
+                  ? 'bg-slate-100 text-slate-700 border-slate-300'
+                  : 'bg-sky-50 text-sky-900 border-sky-300';
+              const dotCls = isFinal ? 'bg-emerald-600' : isAnulada ? 'bg-slate-500' : 'bg-sky-600';
               return `
                 <article class="bg-white rounded-xl border border-slate-200 shadow-sm hover:shadow-md hover:border-slate-300 transition overflow-hidden flex flex-col justify-between">
-                  <div class="h-1 ${isFinal ? 'bg-emerald-600' : 'bg-sky-600'} w-full"></div>
+                  <div class="h-1 ${barCls} w-full"></div>
                   <div class="p-4 space-y-3.5 flex-1 flex flex-col justify-between">
                     <div class="space-y-2.5">
                       <div class="flex items-center justify-between gap-2">
                         <span class="font-mono-code text-xs font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-900 border border-slate-200">${escapeHtml(a.consecutivo)}</span>
-                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-bold uppercase border ${isFinal ? 'bg-emerald-50 text-emerald-900 border-emerald-300' : 'bg-sky-50 text-sky-900 border-sky-300'}">
-                          <span class="w-1.5 h-1.5 rounded-full ${isFinal ? 'bg-emerald-600' : 'bg-sky-600'}" aria-hidden="true"></span>
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-[10px] font-bold uppercase border ${badgeCls}">
+                          <span class="w-1.5 h-1.5 rounded-full ${dotCls}" aria-hidden="true"></span>
                           ${escapeHtml(a.estado)}
                         </span>
                       </div>
@@ -141,7 +151,7 @@
                       <div class="flex justify-end">
                         <button type="button" data-aud-action="open-detail" data-id="${escapeHtml(a.id)}"
                           class="w-full sm:w-auto px-3.5 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition">
-                          ${isFinal ? 'Ver Resultados →' : 'Continuar Checklist →'}
+                          ${isFinal || isAnulada ? 'Ver Resultados →' : 'Continuar Checklist →'}
                         </button>
                       </div>
                     </div>
@@ -303,7 +313,20 @@
     renderChecklist(container) {
       const a = this.current.auditoria;
       const isFinal = a.estado === 'FINALIZADA';
-      const pct = isFinal ? Number(a.porcentaje || 0) : this.computeLivePct();
+      const isAnulada = a.estado === 'ANULADA';
+      const isReadOnly = isFinal || isAnulada;
+      const pct = isReadOnly ? Number(a.porcentaje || 0) : this.computeLivePct();
+      const canAnnul = !isAnulada && (
+        AppState.user.rol === 'GERENCIA' ||
+        (!isFinal && (AppState.user.id === a.auditor_id || (AppState.user.rol === 'COORDINADOR' && AppState.user.area_id === a.area_id)))
+      );
+      const topCls = isFinal ? 'bg-emerald-600' : isAnulada ? 'bg-slate-400' : 'bg-amber-500';
+      const badgeCls = isFinal
+        ? 'bg-emerald-50 text-emerald-900 border-emerald-300'
+        : isAnulada
+          ? 'bg-slate-100 text-slate-700 border-slate-300'
+          : 'bg-sky-50 text-sky-900 border-sky-300';
+      const dotCls = isFinal ? 'bg-emerald-600' : isAnulada ? 'bg-slate-500' : 'bg-sky-600';
 
       container.innerHTML = `
         <div class="mb-4 bg-white rounded-xl border border-slate-200 px-4 py-3 shadow-sm flex flex-wrap items-center justify-between gap-3">
@@ -311,18 +334,21 @@
             <span aria-hidden="true">←</span>
             <span>Volver a Auditorías</span>
           </button>
-          <span id="audLiveScore" class="font-mono-code text-sm font-extrabold px-3.5 py-1.5 rounded-lg bg-slate-900 text-amber-400 border border-slate-800 shadow-sm">Puntaje: ${pct}%</span>
+          <div class="flex items-center gap-2">
+            ${canAnnul ? `<button type="button" data-aud-action="annul" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-300 text-xs font-bold transition">Anular Auditoría</button>` : ''}
+            <span id="audLiveScore" class="font-mono-code text-sm font-extrabold px-3.5 py-1.5 rounded-lg bg-slate-900 text-amber-400 border border-slate-800 shadow-sm">Puntaje: ${pct}%</span>
+          </div>
         </div>
 
         <section class="bg-white rounded-xl border border-slate-200 mb-5 shadow-sm overflow-hidden">
-          <div class="h-1 ${isFinal ? 'bg-emerald-600' : 'bg-amber-500'} w-full"></div>
+          <div class="h-1 ${topCls} w-full"></div>
           <div class="p-5 flex flex-wrap items-center justify-between gap-3">
             <div>
               <span class="font-mono-code text-xs font-bold text-slate-600">${escapeHtml(a.consecutivo)}</span>
               <h1 class="text-lg md:text-xl font-extrabold text-slate-900 mt-0.5">Área: ${escapeHtml(getAreaName(a.area_id))}</h1>
             </div>
-            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-bold uppercase border ${isFinal ? 'bg-emerald-50 text-emerald-900 border-emerald-300' : 'bg-sky-50 text-sky-900 border-sky-300'}">
-              <span class="w-1.5 h-1.5 rounded-full ${isFinal ? 'bg-emerald-600' : 'bg-sky-600'}" aria-hidden="true"></span>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-bold uppercase border ${badgeCls}">
+              <span class="w-1.5 h-1.5 rounded-full ${dotCls}" aria-hidden="true"></span>
               ${escapeHtml(a.estado)}
             </span>
           </div>
@@ -347,7 +373,7 @@
                     ${['SI', 'NO', 'NA'].map(opt => {
                       const active = ans.cumple === opt;
                       return `
-                        <button type="button" ${isFinal ? 'disabled' : ''} data-aud-action="set-answer" data-crit-id="${escapeHtml(c.id)}" data-val="${opt}" aria-pressed="${active}"
+                        <button type="button" ${isReadOnly ? 'disabled' : ''} data-aud-action="set-answer" data-crit-id="${escapeHtml(c.id)}" data-val="${opt}" aria-pressed="${active}"
                           class="px-3.5 py-2 rounded-lg text-xs font-bold border transition ${
                             active
                               ? (opt === 'SI' ? 'bg-emerald-700 text-white border-emerald-700 shadow-sm' : opt === 'NO' ? 'bg-rose-700 text-white border-rose-700 shadow-sm' : 'bg-slate-800 text-white border-slate-800 shadow-sm')
@@ -360,15 +386,15 @@
                 <div class="grid sm:grid-cols-2 gap-3 items-center pt-2 border-t border-slate-100">
                   <div>
                     <label for="${escapeHtml(obsId)}" class="visually-hidden">Observación para ${escapeHtml(c.categoria)}</label>
-                    <input id="${escapeHtml(obsId)}" data-aud-obs="${escapeHtml(c.id)}" type="text" ${isFinal ? 'disabled' : ''} value="${escapeHtml(ans.observacion)}"
+                    <input id="${escapeHtml(obsId)}" data-aud-obs="${escapeHtml(c.id)}" type="text" ${isReadOnly ? 'disabled' : ''} value="${escapeHtml(ans.observacion)}"
                       placeholder="Observación del hallazgo (opcional)"
                       class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-slate-50 text-slate-900 focus:bg-white focus:border-amber-600 disabled:text-slate-700" />
                   </div>
                   <div id="audSncSlot_${escapeHtml(c.id)}">
                     ${ans.cumple === 'NO' ? `
                       <label for="audSncChk_${escapeHtml(c.id)}" class="flex items-center gap-2 px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-900 cursor-pointer">
-                        <input id="audSncChk_${escapeHtml(c.id)}" data-aud-snc="${escapeHtml(c.id)}" type="checkbox" ${isFinal ? 'disabled' : ''} ${ans.generar_snc ? 'checked' : ''} class="rounded text-rose-700" />
-                        <span>${isFinal && ans.hallazgo_snc_id ? 'NC generada automáticamente' : 'Generar No Conformidad automática al finalizar'}</span>
+                        <input id="audSncChk_${escapeHtml(c.id)}" data-aud-snc="${escapeHtml(c.id)}" type="checkbox" ${isReadOnly ? 'disabled' : ''} ${ans.generar_snc ? 'checked' : ''} class="rounded text-rose-700" />
+                        <span>${isReadOnly && ans.hallazgo_snc_id ? 'NC generada automáticamente' : 'Generar No Conformidad automática al finalizar'}</span>
                       </label>
                     ` : ''}
                   </div>
@@ -378,7 +404,7 @@
           }).join('')}
         </div>
 
-        ${!isFinal ? `
+        ${!isReadOnly ? `
           <div class="flex justify-end">
             <button id="audFinalizeBtn" type="button" data-aud-action="finalize" class="px-6 py-3 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-sm shadow-md border border-amber-600/30 transition">
               Finalizar Auditoría (${pct}%)
@@ -386,6 +412,45 @@
           </div>
         ` : ''}
       `;
+    },
+
+    openAnnulModal() {
+      const a = this.current.auditoria;
+      openAppDialog({
+        title: `Anular Auditoría (${a.consecutivo})`,
+        bodyHtml: `
+          <form id="audAnnulForm" class="p-6 space-y-4 text-sm">
+            <p class="text-xs text-slate-600">La auditoría pasará a estado <strong>ANULADA</strong> y no contará para el promedio 5S, conservando su registro en historial.</p>
+            <div>
+              <label for="audAnnulMotivo" class="block text-[11px] font-bold uppercase text-slate-700 mb-1.5">Motivo obligatorio de anulación *</label>
+              <textarea id="audAnnulMotivo" name="motivo" required rows="3" maxlength="1000" placeholder="Explica por qué se anula esta auditoría..." class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-slate-900"></textarea>
+            </div>
+            <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+              <button type="button" id="audAnnulCancelBtn" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 font-semibold">Cancelar</button>
+              <button type="submit" class="px-5 py-2 rounded-lg bg-rose-700 hover:bg-rose-800 text-white font-bold">Confirmar Anulación</button>
+            </div>
+          </form>
+        `,
+        onMount: (dlg) => {
+          dlg.querySelector('#audAnnulCancelBtn').addEventListener('click', closeModal);
+          dlg.querySelector('#audAnnulForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const motivo = dlg.querySelector('#audAnnulMotivo').value.trim();
+            if (!motivo) return;
+            closeModal();
+            setLoadingState(true);
+            try {
+              await ApiClient.call('apiAnnulAudit', AppState.token, { auditoria_id: a.id, motivo: motivo });
+              showToast('Auditoría anulada correctamente', 'success');
+              await this.openDetail(a.id);
+            } catch (err) {
+              showToast(err.message, 'error');
+            } finally {
+              setLoadingState(false);
+            }
+          });
+        }
+      });
     },
 
     async finalize() {

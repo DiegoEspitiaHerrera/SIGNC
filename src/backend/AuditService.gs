@@ -205,6 +205,57 @@ function audFinalize(user, payload) {
 }
 
 /**
+ * Anula una auditoría 5S conservando la trazabilidad en historial.
+ * GERENCIA puede anular auditorías EN_CURSO o FINALIZADA; Coordinador del área o auditor creador mientras esté EN_CURSO.
+ */
+function audAnnul(user, payload) {
+  if (!payload || !payload.auditoria_id) {
+    throw new Error('Identificador de auditoría requerido.');
+  }
+  var motivo = clipText_(payload.motivo || '', 1000);
+  if (!motivo) {
+    throw new Error('Debes indicar el motivo de anulación.');
+  }
+
+  return withScriptLock(function() {
+    var all = repoGetByEmpresa(SHEETS.AUD_AUDITORIAS, user.empresa_id);
+    var aud = all.filter(function(a) { return a.id === payload.auditoria_id; })[0];
+    if (!aud) throw new Error('Auditoría no encontrada.');
+    if (aud.estado === 'ANULADA') {
+      throw new Error('Esta auditoría ya se encuentra anulada.');
+    }
+
+    var isGerencia = user.rol === ROLES.GERENCIA;
+    var isCoordArea = user.rol === ROLES.COORDINADOR && user.area_id && user.area_id === aud.area_id;
+    var isCreator = aud.auditor_id === user.id;
+
+    if (aud.estado === 'FINALIZADA' && !isGerencia) {
+      throw new Error('Solo Gerencia puede anular una auditoría ya finalizada.');
+    }
+    if (!isGerencia && !isCoordArea && !isCreator) {
+      throw new Error('No tienes permisos para anular esta auditoría.');
+    }
+
+    var upd = repoUpdateById(SHEETS.AUD_AUDITORIAS, aud.id, {
+      estado: 'ANULADA'
+    }, user.empresa_id);
+
+    repoLogHistorial({
+      empresa_id: user.empresa_id,
+      modulo: 'AUD',
+      entidad_id: aud.id,
+      evento: 'ANULACION',
+      estado_anterior: aud.estado,
+      estado_nuevo: 'ANULADA',
+      usuario_id: user.id,
+      motivo: motivo
+    });
+
+    return upd;
+  });
+}
+
+/**
  * Calcula KPIs consolidados de Calidad (M1 SNC + M2 Auditorías 5S) para la empresa.
  */
 function kpiGetSummary(user) {
