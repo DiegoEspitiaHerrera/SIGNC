@@ -179,9 +179,71 @@ function requireSession(token, allowedRoles) {
 function requireTenantSession(token, allowedRoles) {
   var user = requireSession(token, allowedRoles);
   if (user.rol === ROLES.ADMIN || user.empresa_id === 'GLOBAL' || !user.empresa_id) {
-    throw new Error('El administrador global no puede operar expedientes de una empresa.');
+    throw new Error('El administrador global no puede operar sobre una empresa.');
   }
   return user;
+}
+
+/**
+ * Valida sesión para módulos operativos de calidad (bloquea a ADMIN global y a ADMIN_EMPRESA).
+ * @param {string} token
+ * @param {Array<string>=} allowedRoles
+ * @return {Object} sessionUser
+ */
+function requireOperationalSession(token, allowedRoles) {
+  var user = requireTenantSession(token, allowedRoles);
+  if (user.rol === ROLES.ADMIN_EMPRESA) {
+    throw new Error('El rol ADMIN_EMPRESA está dedicado exclusivamente a la configuración de la empresa.');
+  }
+  return user;
+}
+
+/**
+ * Permite a cualquier usuario autenticado cambiar su propia contraseña validando la actual.
+ * Revoca otras sesiones abiertas y renueva la sesión actual.
+ * @param {string} token
+ * @param {string} currentPassword
+ * @param {string} newPassword
+ * @return {boolean}
+ */
+function authChangeOwnPassword(token, currentPassword, newPassword) {
+  var sessionUser = requireSession(token);
+  if (!currentPassword || !newPassword) {
+    throw new Error('Debes ingresar tu contraseña actual y la nueva contraseña.');
+  }
+  if (String(newPassword).length < 8) {
+    throw new Error('La nueva contraseña debe tener al menos 8 caracteres.');
+  }
+  if (String(currentPassword) === String(newPassword)) {
+    throw new Error('La nueva contraseña debe ser diferente a la actual.');
+  }
+
+  return withScriptLock(function() {
+    var users = repoGetAll(SHEETS.USUARIOS);
+    var found = null;
+    for (var i = 0; i < users.length; i++) {
+      if (users[i].id === sessionUser.id) {
+        found = users[i];
+        break;
+      }
+    }
+    if (!found) {
+      throw new Error('Usuario no encontrado.');
+    }
+    if (!verifyPassword(String(currentPassword), String(found.password_hash))) {
+      throw new Error('La contraseña actual no es correcta.');
+    }
+
+    var newHash = hashPassword(String(newPassword));
+    repoUpdateById(SHEETS.USUARIOS, found.id, { password_hash: newHash }, null, true);
+
+    var nowMs = Date.now();
+    CacheService.getScriptCache().put('REVOKED_AT_' + found.id, String(nowMs), SESSION_TTL_SECONDS);
+
+    sessionUser.issued_at = nowMs + 10;
+    CacheService.getScriptCache().put('SES_' + token, JSON.stringify(sessionUser), SESSION_TTL_SECONDS);
+    return true;
+  });
 }
 
 /**

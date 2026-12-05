@@ -7,7 +7,11 @@
     'admin-console': 'Consola Global — SIGNC',
     'admin-empresas': 'Empresas y Estructura — SIGNC',
     'admin-catalogos': 'Catálogos Globales — SIGNC',
-    'admin-salud': 'Salud BD y Logs — SIGNC'
+    'admin-salud': 'Salud BD y Logs — SIGNC',
+    'cadmin-resumen': 'Resumen de Empresa — SIGNC',
+    'cadmin-estructura': 'Áreas y Procesos — SIGNC',
+    'cadmin-usuarios': 'Usuarios de mi Empresa — SIGNC',
+    'cadmin-catalogos': 'Catálogos y Plantillas 5S — SIGNC'
   };
 
   const VIEW_BREADCRUMBS = {
@@ -18,7 +22,11 @@
     'admin-console': 'Consola Global de Plataforma',
     'admin-empresas': 'Empresas y Estructura',
     'admin-catalogos': 'Catálogos Globales',
-    'admin-salud': 'Salud de Plataforma y Logs'
+    'admin-salud': 'Salud de Plataforma y Logs',
+    'cadmin-resumen': 'Configuración · Resumen de Empresa',
+    'cadmin-estructura': 'Configuración · Áreas y Procesos',
+    'cadmin-usuarios': 'Configuración · Usuarios de mi Empresa',
+    'cadmin-catalogos': 'Configuración · Catálogos y Plantillas 5S'
   };
 
   async function handleLoginSubmit(event) {
@@ -62,7 +70,12 @@
 
       renderShellHeader();
       document.getElementById('appShell').classList.remove('hidden');
-      await navigateTo(AppState.user.rol === 'ADMIN' ? 'admin-console' : 'dashboard');
+      const initialView = AppState.user.rol === 'ADMIN'
+        ? 'admin-console'
+        : AppState.user.rol === 'ADMIN_EMPRESA'
+          ? 'cadmin-resumen'
+          : 'dashboard';
+      await navigateTo(initialView);
     } catch (err) {
       handleForceLogout();
       showToast(err.message, 'error');
@@ -94,14 +107,17 @@
   function renderShellHeader() {
     const u = AppState.user;
     const isGlobalAdmin = u.rol === 'ADMIN';
+    const isCompanyAdmin = u.rol === 'ADMIN_EMPRESA';
+    const isOperational = !isGlobalAdmin && !isCompanyAdmin;
+
     const empName = isGlobalAdmin ? 'Plataforma Multi-Empresa' : (AppState.empresa ? AppState.empresa.nombre : '');
-    const rolLabel = isGlobalAdmin ? 'ADMIN GLOBAL' : u.rol;
+    const rolLabel = isGlobalAdmin ? 'ADMIN GLOBAL' : isCompanyAdmin ? 'ADMIN EMPRESA' : u.rol;
 
     document.getElementById('sidebarEmpresa').textContent = empName;
     document.getElementById('sidebarUserName').textContent = u.nombre;
     document.getElementById('sidebarUserRol').textContent = rolLabel;
     document.getElementById('mobileEmpresa').textContent = empName;
-    document.getElementById('mobileUserRol').textContent = isGlobalAdmin ? 'GLOBAL' : u.rol;
+    document.getElementById('mobileUserRol').textContent = isGlobalAdmin ? 'GLOBAL' : isCompanyAdmin ? 'ADMIN EMP.' : u.rol;
 
     const topCtx = document.getElementById('topbarContextEmpresa');
     const topName = document.getElementById('topbarUserName');
@@ -110,12 +126,21 @@
     if (topCtx) topCtx.textContent = empName || 'SIGNC';
     if (topName) topName.textContent = u.nombre;
     if (topRol) topRol.textContent = rolLabel;
-    if (navLabel) navLabel.textContent = isGlobalAdmin ? 'Plataforma Global' : 'Módulos Operativos';
+    if (navLabel) {
+      navLabel.textContent = isGlobalAdmin
+        ? 'Plataforma Global'
+        : isCompanyAdmin
+          ? 'Configuración Local'
+          : 'Módulos Operativos';
+    }
 
-    document.getElementById('navEmpresa').classList.toggle('hidden', isGlobalAdmin);
+    document.getElementById('navEmpresa').classList.toggle('hidden', !isOperational);
     document.getElementById('navGlobalAdmin').classList.toggle('hidden', !isGlobalAdmin);
-    document.getElementById('mobileNavEmpresa').classList.toggle('hidden', isGlobalAdmin);
+    document.getElementById('navCompanyAdmin').classList.toggle('hidden', !isCompanyAdmin);
+
+    document.getElementById('mobileNavEmpresa').classList.toggle('hidden', !isOperational);
     document.getElementById('mobileNavGlobalAdmin').classList.toggle('hidden', !isGlobalAdmin);
+    document.getElementById('mobileNavCompanyAdmin').classList.toggle('hidden', !isCompanyAdmin);
   }
 
   async function navigateTo(view) {
@@ -150,6 +175,14 @@
       await SncUI.loadAndRender(container);
     } else if (view === 'auditorias') {
       await AuditUI.loadAndRender(container);
+    } else if (view === 'cadmin-resumen') {
+      await CompanyAdminUI.loadSection('resumen', container);
+    } else if (view === 'cadmin-estructura') {
+      await CompanyAdminUI.loadSection('estructura', container);
+    } else if (view === 'cadmin-usuarios') {
+      await CompanyAdminUI.loadSection('usuarios', container);
+    } else if (view === 'cadmin-catalogos') {
+      await CompanyAdminUI.loadSection('catalogos', container);
     } else if (view === 'admin-console') {
       await AdminUI.loadSection('console', container);
     } else if (view === 'admin-empresas') {
@@ -432,6 +465,129 @@
     `;
   }
 
+  function openChangePasswordModal() {
+    if (!AppState.user) return;
+    const usernameVal = AppState.user.usuario || '';
+
+    openAppDialog({
+      title: 'Cambiar mi contraseña',
+      bodyHtml: `
+        <form id="changeOwnPwdForm" class="p-6 space-y-4">
+          <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs">
+            <div>
+              <span class="text-slate-600 block">Cuenta autenticada</span>
+              <strong class="text-slate-900 font-semibold">${escapeHtml(AppState.user.nombre)}</strong>
+            </div>
+            <span class="font-mono-code text-xs font-semibold px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-800">@${escapeHtml(usernameVal)}</span>
+          </div>
+
+          <input type="text" name="username" value="${escapeHtml(usernameVal)}" autocomplete="username" tabindex="-1" aria-hidden="true" class="visually-hidden" readonly />
+
+          <div>
+            <label for="curPwdInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">Contraseña actual <span aria-hidden="true" class="text-rose-700">*</span></label>
+            <div class="relative">
+              <input id="curPwdInput" name="current_password" type="password" required autocomplete="current-password" enterkeyhint="next"
+                class="w-full px-3.5 py-2.5 pr-20 rounded-lg border border-slate-300 bg-white text-slate-900 text-sm focus:ring-2 focus:ring-amber-500/20 focus:border-amber-600 transition" />
+              <button type="button" id="toggleCurPwdBtn" aria-pressed="false" aria-controls="curPwdInput"
+                class="absolute right-2 top-1/2 -translate-y-1/2 px-2.5 py-1 rounded text-xs font-semibold text-slate-700 hover:text-slate-950 hover:bg-slate-100 transition">
+                Mostrar
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label for="newPwdInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">Nueva contraseña <span aria-hidden="true" class="text-rose-700">*</span></label>
+            <div class="relative">
+              <input id="newPwdInput" name="new_password" type="password" required minlength="8" autocomplete="new-password" enterkeyhint="done" aria-describedby="newPwdConstraints"
+                class="w-full px-3.5 py-2.5 pr-20 rounded-lg border border-slate-300 bg-white text-slate-900 text-sm focus:ring-2 focus:ring-amber-500/20 focus:border-amber-600 transition" />
+              <button type="button" id="toggleNewPwdBtn" aria-pressed="false" aria-controls="newPwdInput"
+                class="absolute right-2 top-1/2 -translate-y-1/2 px-2.5 py-1 rounded text-xs font-semibold text-slate-700 hover:text-slate-950 hover:bg-slate-100 transition">
+                Mostrar
+              </button>
+            </div>
+            <p id="newPwdConstraints" class="text-xs text-slate-600 mt-1.5">Mínimo 8 caracteres. Al guardar se cerrarán otras sesiones abiertas en otros dispositivos.</p>
+          </div>
+
+          <div id="changePwdError" role="alert" class="hidden text-xs font-medium text-rose-900 bg-rose-50 border border-rose-300 rounded-lg p-3"></div>
+
+          <div class="pt-3 border-t border-slate-200 flex items-center justify-end gap-2.5">
+            <button type="button" id="cancelChangePwdBtn" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-semibold transition">Cancelar</button>
+            <button type="submit" id="saveChangePwdBtn" class="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition shadow-sm">Actualizar contraseña</button>
+          </div>
+        </form>
+      `,
+      onMount(dialog) {
+        const bindToggle = (btnId, inputId) => {
+          const tBtn = dialog.querySelector(btnId);
+          const inp = dialog.querySelector(inputId);
+          if (!tBtn || !inp) return;
+          tBtn.addEventListener('click', () => {
+            const show = inp.type === 'password';
+            inp.type = show ? 'text' : 'password';
+            tBtn.setAttribute('aria-pressed', String(show));
+            tBtn.textContent = show ? 'Ocultar' : 'Mostrar';
+          });
+        };
+        bindToggle('#toggleCurPwdBtn', '#curPwdInput');
+        bindToggle('#toggleNewPwdBtn', '#newPwdInput');
+
+        dialog.querySelector('#cancelChangePwdBtn').addEventListener('click', closeModal);
+
+        const form = dialog.querySelector('#changeOwnPwdForm');
+        const curInput = dialog.querySelector('#curPwdInput');
+        const newInput = dialog.querySelector('#newPwdInput');
+        const errBox = dialog.querySelector('#changePwdError');
+        const saveBtn = dialog.querySelector('#saveChangePwdBtn');
+
+        const clearErr = () => {
+          errBox.classList.add('hidden');
+          curInput.removeAttribute('aria-invalid');
+          newInput.removeAttribute('aria-invalid');
+        };
+        curInput.addEventListener('input', clearErr);
+        newInput.addEventListener('input', clearErr);
+
+        form.addEventListener('submit', async (ev) => {
+          ev.preventDefault();
+          clearErr();
+          const curPwd = curInput.value;
+          const newPwd = newInput.value;
+
+          if (newPwd.length < 8) {
+            errBox.textContent = 'La nueva contraseña debe tener al menos 8 caracteres.';
+            errBox.classList.remove('hidden');
+            newInput.setAttribute('aria-invalid', 'true');
+            newInput.focus();
+            return;
+          }
+          if (curPwd === newPwd) {
+            errBox.textContent = 'La nueva contraseña debe ser diferente a la actual.';
+            errBox.classList.remove('hidden');
+            newInput.setAttribute('aria-invalid', 'true');
+            newInput.focus();
+            return;
+          }
+
+          saveBtn.disabled = true;
+          saveBtn.textContent = 'Actualizando...';
+          try {
+            await ApiClient.call('apiChangeOwnPassword', AppState.token, curPwd, newPwd);
+            closeModal();
+            showToast('Contraseña actualizada correctamente.', 'success');
+          } catch (err) {
+            errBox.textContent = err.message;
+            errBox.classList.remove('hidden');
+            curInput.setAttribute('aria-invalid', 'true');
+            curInput.focus();
+          } finally {
+            saveBtn.disabled = false;
+            saveBtn.textContent = 'Actualizar contraseña';
+          }
+        });
+      }
+    });
+  }
+
   window.addEventListener('DOMContentLoaded', () => {
     const loginForm = document.getElementById('loginForm');
     if (loginForm) loginForm.addEventListener('submit', handleLoginSubmit);
@@ -452,6 +608,9 @@
     });
     document.querySelectorAll('[data-action="logout"]').forEach(btn => {
       btn.addEventListener('click', handleLogout);
+    });
+    document.querySelectorAll('[data-action="change-password"]').forEach(btn => {
+      btn.addEventListener('click', openChangePasswordModal);
     });
 
     if (AppState.token) {

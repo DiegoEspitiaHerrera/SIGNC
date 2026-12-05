@@ -46,20 +46,21 @@ stateDiagram-v2
 ## 2. Matriz de Permisos por Rol
 
 - **`ADMIN` (Global):** Opera exclusivamente en la consola de plataforma (`empresa_id = 'GLOBAL'`, sin área): Consola Global, Empresas y Estructura, Catálogos Globales y Salud BD/Logs. No participa en el flujo operativo de SNC ni Auditorías de una planta.
-- **`ADMIN_EMPRESA`:** Administrador local de una empresa específica para parametrización interna.
+- **`ADMIN_EMPRESA` (Configurador Local):** Opera exclusivamente en la consola de parametrización interna de su propia empresa (`user.empresa_id`, bloqueado en endpoints operativos de SNC/5S mediante `requireOperationalSession`): *Resumen de Empresa*, *Áreas y Procesos*, *Usuarios de mi Empresa* (con vista del árbol organizacional por área) y *Catálogos y Plantillas 5S* (lectura de catálogos globales + escritura solo en registros locales de su empresa).
+- **Seguridad transversal de cuenta:** Todos los roles autenticados cuentan con la opción **Cambiar mi contraseña** (`apiChangeOwnPassword`), que exige validar la contraseña actual, actualiza el hash con `salt` nuevo y revoca otras sesiones activas manteniendo viva la actual.
 
-| Acción / Capacidad | `GERENCIA` | `COORDINADOR` | `LIDER` / `COLABORADOR` |
-| :--- | :---: | :---: | :---: |
-| **Solicitar NC / OM** | ✅ | ✅ | ✅ |
-| **Asignar NC a cualquier área** | ✅ | ✅ (a su área o solicita a otra) | Solo solicitar asignación a otra área |
-| **Aceptar NC entrante** | — | ✅ (de su área) | ✅ (si le fue asignada) |
-| **Reasignar dentro del área** | ✅ | ✅ (su área) | ❌ |
-| **Desarrollar / Analizar** | ✅ | ✅ (su área) | ✅ (solo asignadas a él) |
-| **Pausar / Reanudar** | ✅ (cualquiera) | ✅ (su área) | ❌ |
-| **Devolver a fase anterior** | ✅ (cualquiera, con motivo) | ✅ (su área, con motivo) | ❌ |
-| **Revisar y Aprobar Cierre** | ✅ (exclusivo) | ❌ | ❌ |
-| **Anular NC (con motivo)** | ✅ (cualquiera) | Solo las que él solicitó | Solo las que él solicitó |
-| **Visibilidad (Monitoreo)** | Todas las áreas y personas | Su área (líderes/colaboradores) | Sus propias asignadas/solicitadas |
+| Acción / Capacidad | `GERENCIA` | `COORDINADOR` | `LIDER` | `COLABORADOR` |
+| :--- | :---: | :---: | :---: | :---: |
+| **Solicitar NC / OM** | ✅ | ✅ | ✅ | ✅ |
+| **Asignar NC a cualquier área** | ✅ | ✅ (a su área o solicita a otra) | Solo solicitar asignación a otra área | Solo solicitar asignación a otra área |
+| **Aceptar NC entrante** | — | ✅ (de su área) | ✅ (si le fue asignada) | ✅ (si le fue asignada) |
+| **Reasignar dentro del área** | ✅ | ✅ (su área) | ❌ | ❌ |
+| **Desarrollar / Analizar** | ✅ | ✅ (su área) | ✅ (solo asignadas a él) | ✅ (solo asignadas a él + actividades) |
+| **Pausar / Reanudar** | ✅ (cualquiera) | ✅ (su área) | ❌ | ❌ |
+| **Devolver a fase anterior** | ✅ (cualquiera, con motivo) | ✅ (su área, con motivo) | ❌ | ❌ |
+| **Revisar y Aprobar Cierre** | ✅ (exclusivo) | ❌ | ❌ | ❌ |
+| **Anular NC (con motivo)** | ✅ (cualquiera) | Solo las que él solicitó | Solo las que él solicitó | Solo las que él solicitó |
+| **Visibilidad jerárquica en cascada** | Todas las áreas y todos los cargos inferiores | Su área + sus `LIDER`es y `COLABORADOR`es | Sus propias NC + NC de `COLABORADOR`es de su misma `area_id` | Exclusivamente sus propias NC asignadas/solicitadas y actividades |
 
 ### Tarjetas del Panel Principal por Rol
 - **Gerencia:** *Pendientes por Asignar*, *Pendientes por Revisar (Cierre)*, *Activas por Área*, *Pausadas / Vencidas*.

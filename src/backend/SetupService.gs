@@ -77,12 +77,36 @@ function setupInicial() {
 
   seedInitialData_();
   ensureGlobalAdmin_();
+  ensureCompanyAdminSeed_();
 
   return {
     spreadsheetId: ssId,
     spreadsheetUrl: ss.getUrl(),
     driveFolderId: driveId
   };
+}
+
+/**
+ * Garantiza de forma idempotente que la primera empresa tenga un usuario ADMIN_EMPRESA de prueba.
+ */
+function ensureCompanyAdminSeed_() {
+  var empresas = repoGetAll(SHEETS.EMPRESAS);
+  if (empresas.length === 0) return;
+  var empId = empresas[0].id;
+  var users = repoGetByEmpresa(SHEETS.USUARIOS, empId);
+  var hasCompAdmin = users.some(function(u) { return u.rol === ROLES.ADMIN_EMPRESA; });
+  if (hasCompAdmin) return;
+
+  repoInsert(SHEETS.USUARIOS, {
+    id: 'USR-ADM-EMP01',
+    empresa_id: empId,
+    area_id: '',
+    nombre: 'Administrador Empresa',
+    usuario: 'admin.empresa',
+    password_hash: hashPassword('Signc2026*'),
+    rol: ROLES.ADMIN_EMPRESA,
+    activo: true
+  });
 }
 
 /**

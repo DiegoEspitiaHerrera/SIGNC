@@ -7,6 +7,7 @@ var ALLOWED_INCLUDES = [
   'frontend/CoreJs',
   'frontend/SncView',
   'frontend/AuditView',
+  'frontend/CompanyAdminView',
   'frontend/AdminView',
   'frontend/AppJs'
 ];
@@ -57,6 +58,17 @@ function apiLogout(token) {
 }
 
 /**
+ * Endpoint RPC: Cambiar contraseña propia (todos los roles autenticados).
+ */
+function apiChangeOwnPassword(token, currentPassword, newPassword) {
+  try {
+    return okResponse(authChangeOwnPassword(token, currentPassword, newPassword));
+  } catch (err) {
+    return errorResponse(err);
+  }
+}
+
+/**
  * Endpoint RPC: Carga inicial agrupada (minimiza llamadas google.script.run).
  */
 function apiGetBootstrap(token) {
@@ -75,6 +87,17 @@ function apiGetBootstrap(token) {
 
     var empId = user.empresa_id;
     var empresas = repoGetAll(SHEETS.EMPRESAS).filter(function(e) { return e.id === empId; });
+    if (user.rol === ROLES.ADMIN_EMPRESA) {
+      return okResponse({
+        user: user,
+        empresa: empresas[0] || { id: empId, nombre: 'Empresa' },
+        areas: [],
+        procesos: [],
+        catalogos: [],
+        usuarios: []
+      });
+    }
+
     var areas = repoGetByEmpresa(SHEETS.AREAS, empId).filter(function(a) { return a.activa !== false && String(a.activa).toUpperCase() !== 'FALSE'; });
     var procesos = repoGetByEmpresa(SHEETS.PROCESOS, empId).filter(function(p) { return p.activo !== false && String(p.activo).toUpperCase() !== 'FALSE'; });
     var catalogos = repoGetByEmpresa(SHEETS.CATALOGOS, empId, true).filter(function(c) { return c.activo !== false && String(c.activo).toUpperCase() !== 'FALSE'; });
@@ -98,11 +121,11 @@ function apiGetBootstrap(token) {
 }
 
 /**
- * Endpoint RPC: Dashboard y lista de SNC visibles según rol (solo empresa).
+ * Endpoint RPC: Dashboard y lista de SNC visibles según rol operativo.
  */
 function apiGetSncDashboard(token) {
   try {
-    var user = requireTenantSession(token);
+    var user = requireOperationalSession(token);
     return okResponse(sncGetDashboardData(user));
   } catch (err) {
     return errorResponse(err);
@@ -110,11 +133,11 @@ function apiGetSncDashboard(token) {
 }
 
 /**
- * Endpoint RPC: Expediente completo de una NC/OM (solo empresa).
+ * Endpoint RPC: Expediente completo de una NC/OM.
  */
 function apiGetSncDetail(token, hallazgoId) {
   try {
-    var user = requireTenantSession(token);
+    var user = requireOperationalSession(token);
     return okResponse(sncGetDetail(user, hallazgoId));
   } catch (err) {
     return errorResponse(err);
@@ -122,11 +145,11 @@ function apiGetSncDetail(token, hallazgoId) {
 }
 
 /**
- * Endpoint RPC: Crear nueva solicitud de NC/OM (solo empresa).
+ * Endpoint RPC: Crear nueva solicitud de NC/OM.
  */
 function apiCreateSnc(token, payload) {
   try {
-    var user = requireTenantSession(token);
+    var user = requireOperationalSession(token);
     return okResponse(sncCreate(user, payload));
   } catch (err) {
     return errorResponse(err);
@@ -134,11 +157,11 @@ function apiCreateSnc(token, payload) {
 }
 
 /**
- * Endpoint RPC: Ejecutar transición o acción sobre una NC/OM (solo empresa).
+ * Endpoint RPC: Ejecutar transición o acción sobre una NC/OM.
  */
 function apiSncAction(token, payload) {
   try {
-    var user = requireTenantSession(token);
+    var user = requireOperationalSession(token);
     return okResponse(sncExecuteAction(user, payload));
   } catch (err) {
     return errorResponse(err);
@@ -146,11 +169,11 @@ function apiSncAction(token, payload) {
 }
 
 /**
- * Endpoint RPC: Subir evidencia en base64 a Google Drive (solo empresa).
+ * Endpoint RPC: Subir evidencia en base64 a Google Drive.
  */
 function apiUploadEvidence(token, payload) {
   try {
-    var user = requireTenantSession(token);
+    var user = requireOperationalSession(token);
     return okResponse(driveUploadEvidence(user, payload));
   } catch (err) {
     return errorResponse(err);
@@ -158,11 +181,11 @@ function apiUploadEvidence(token, payload) {
 }
 
 /**
- * Endpoint RPC: Dashboard del Módulo 2 (Auditorías 5S, solo empresa).
+ * Endpoint RPC: Dashboard del Módulo 2 (Auditorías 5S).
  */
 function apiGetAuditDashboard(token) {
   try {
-    var user = requireTenantSession(token);
+    var user = requireOperationalSession(token);
     return okResponse(audGetDashboardData(user));
   } catch (err) {
     return errorResponse(err);
@@ -170,11 +193,11 @@ function apiGetAuditDashboard(token) {
 }
 
 /**
- * Endpoint RPC: Crear nueva auditoría 5S (solo empresa).
+ * Endpoint RPC: Crear nueva auditoría 5S.
  */
 function apiCreateAudit(token, payload) {
   try {
-    var user = requireTenantSession(token);
+    var user = requireOperationalSession(token);
     return okResponse(audCreate(user, payload));
   } catch (err) {
     return errorResponse(err);
@@ -182,11 +205,11 @@ function apiCreateAudit(token, payload) {
 }
 
 /**
- * Endpoint RPC: Obtener detalle de auditoría y criterios (solo empresa).
+ * Endpoint RPC: Obtener detalle de auditoría y criterios.
  */
 function apiGetAuditDetail(token, auditoriaId) {
   try {
-    var user = requireTenantSession(token);
+    var user = requireOperationalSession(token);
     return okResponse(audGetDetail(user, auditoriaId));
   } catch (err) {
     return errorResponse(err);
@@ -194,11 +217,11 @@ function apiGetAuditDetail(token, auditoriaId) {
 }
 
 /**
- * Endpoint RPC: Finalizar auditoría 5S y generar NC si aplica (solo empresa).
+ * Endpoint RPC: Finalizar auditoría 5S y generar NC si aplica.
  */
 function apiFinalizeAudit(token, payload) {
   try {
-    var user = requireTenantSession(token);
+    var user = requireOperationalSession(token);
     return okResponse(audFinalize(user, payload));
   } catch (err) {
     return errorResponse(err);
@@ -206,12 +229,96 @@ function apiFinalizeAudit(token, payload) {
 }
 
 /**
- * Endpoint RPC: KPIs consolidados de Calidad (solo empresa).
+ * Endpoint RPC: KPIs consolidados de Calidad.
  */
 function apiGetKpis(token) {
   try {
-    var user = requireTenantSession(token);
+    var user = requireOperationalSession(token);
     return okResponse(kpiGetSummary(user));
+  } catch (err) {
+    return errorResponse(err);
+  }
+}
+
+/**
+ * Endpoint RPC: Panorama de Configuración Local de Empresa (solo ADMIN_EMPRESA).
+ */
+function apiCompanyAdminGetOverview(token) {
+  try {
+    var user = requireTenantSession(token, [ROLES.ADMIN_EMPRESA]);
+    return okResponse(companyAdminGetOverview(user));
+  } catch (err) {
+    return errorResponse(err);
+  }
+}
+
+/**
+ * Endpoint RPC: Guardar Área de la empresa (solo ADMIN_EMPRESA).
+ */
+function apiCompanyAdminSaveArea(token, payload) {
+  try {
+    var user = requireTenantSession(token, [ROLES.ADMIN_EMPRESA]);
+    return okResponse(companyAdminSaveArea(user, payload));
+  } catch (err) {
+    return errorResponse(err);
+  }
+}
+
+/**
+ * Endpoint RPC: Guardar Proceso de la empresa (solo ADMIN_EMPRESA).
+ */
+function apiCompanyAdminSaveProceso(token, payload) {
+  try {
+    var user = requireTenantSession(token, [ROLES.ADMIN_EMPRESA]);
+    return okResponse(companyAdminSaveProceso(user, payload));
+  } catch (err) {
+    return errorResponse(err);
+  }
+}
+
+/**
+ * Endpoint RPC: Guardar Usuario de la empresa (solo ADMIN_EMPRESA).
+ */
+function apiCompanyAdminSaveUsuario(token, payload) {
+  try {
+    var user = requireTenantSession(token, [ROLES.ADMIN_EMPRESA]);
+    return okResponse(companyAdminSaveUsuario(user, payload));
+  } catch (err) {
+    return errorResponse(err);
+  }
+}
+
+/**
+ * Endpoint RPC: Guardar ítem de catálogo propio de la empresa (solo ADMIN_EMPRESA).
+ */
+function apiCompanyAdminSaveCatalogo(token, payload) {
+  try {
+    var user = requireTenantSession(token, [ROLES.ADMIN_EMPRESA]);
+    return okResponse(companyAdminSaveCatalogo(user, payload));
+  } catch (err) {
+    return errorResponse(err);
+  }
+}
+
+/**
+ * Endpoint RPC: Guardar Plantilla de Auditoría de la empresa (solo ADMIN_EMPRESA).
+ */
+function apiCompanyAdminSavePlantilla(token, payload) {
+  try {
+    var user = requireTenantSession(token, [ROLES.ADMIN_EMPRESA]);
+    return okResponse(companyAdminSavePlantilla(user, payload));
+  } catch (err) {
+    return errorResponse(err);
+  }
+}
+
+/**
+ * Endpoint RPC: Guardar Criterio de Plantilla 5S/ISO de la empresa (solo ADMIN_EMPRESA).
+ */
+function apiCompanyAdminSaveCriterio(token, payload) {
+  try {
+    var user = requireTenantSession(token, [ROLES.ADMIN_EMPRESA]);
+    return okResponse(companyAdminSaveCriterio(user, payload));
   } catch (err) {
     return errorResponse(err);
   }

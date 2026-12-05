@@ -1,0 +1,803 @@
+<script>
+  const CompanyAdminUI = {
+    data: { empresa: {}, areas: [], procesos: [], usuarios: [], catalogos: [], plantillas: [], criterios: [] },
+    currentSection: 'resumen',
+    selectedAreaId: null,
+    selectedPlantillaId: null,
+    catSubTab: 'catalogos',
+    userFilter: { search: '', rol: 'TODOS', area: 'TODAS' },
+    _delegated: false,
+
+    isTrue(val) {
+      return val === true || String(val).toUpperCase() === 'TRUE';
+    },
+
+    ensureDelegation(container) {
+      if (this._delegated) return;
+      this._delegated = true;
+
+      container.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-cadm-action]');
+        if (!btn) return;
+        const act = btn.getAttribute('data-cadm-action');
+        const id = btn.getAttribute('data-id') || '';
+
+        if (act === 'go-estructura') navigateTo('cadmin-estructura');
+        else if (act === 'go-usuarios') navigateTo('cadmin-usuarios');
+        else if (act === 'go-catalogos') navigateTo('cadmin-catalogos');
+        else if (act === 'select-area') {
+          this.selectedAreaId = id;
+          this.renderEstructura(container);
+        } else if (act === 'modal-area') this.openAreaModal(id || undefined);
+        else if (act === 'modal-proceso') this.openProcesoModal(id || undefined);
+        else if (act === 'modal-usuario') this.openUsuarioModal(id || undefined);
+        else if (act === 'set-cat-tab') {
+          this.catSubTab = btn.getAttribute('data-tab');
+          this.renderCatalogosY5s(container);
+        } else if (act === 'modal-catalogo') this.openCatalogoModal(id || undefined);
+        else if (act === 'select-plantilla') {
+          this.selectedPlantillaId = id;
+          this.renderCatalogosY5s(container);
+        } else if (act === 'modal-plantilla') this.openPlantillaModal(id || undefined);
+        else if (act === 'modal-criterio') this.openCriterioModal(id || undefined);
+      });
+    },
+
+    async loadSection(section, container) {
+      this.ensureDelegation(container);
+      this.currentSection = section;
+      container.innerHTML = '<div class="bg-white rounded-xl p-8 border border-slate-200 text-center text-sm text-slate-600 shadow-sm">Cargando configuración de empresa...</div>';
+      try {
+        this.data = await ApiClient.call('apiCompanyAdminGetOverview', AppState.token);
+        if (!this.selectedAreaId && this.data.areas.length > 0) {
+          this.selectedAreaId = this.data.areas[0].id;
+        }
+        if (!this.selectedPlantillaId && this.data.plantillas.length > 0) {
+          this.selectedPlantillaId = this.data.plantillas[0].id;
+        }
+        if (section === 'resumen') this.renderResumen(container);
+        else if (section === 'estructura') this.renderEstructura(container);
+        else if (section === 'usuarios') this.renderUsuarios(container);
+        else if (section === 'catalogos') this.renderCatalogosY5s(container);
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    },
+
+    renderResumen(container) {
+      const emp = this.data.empresa || {};
+      const actAreas = this.data.areas.filter(a => this.isTrue(a.activa));
+      const actProcesos = this.data.procesos.filter(p => this.isTrue(p.activo));
+      const actUsers = this.data.usuarios.filter(u => this.isTrue(u.activo));
+      const actPlts = this.data.plantillas.filter(p => this.isTrue(p.activa));
+
+      const topUsers = actUsers.filter(u => u.rol === 'ADMIN_EMPRESA' || u.rol === 'GERENCIA');
+
+      const icons = {
+        areas: '<svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>',
+        proc: '<svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h7"/></svg>',
+        users: '<svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>',
+        plt: '<svg aria-hidden="true" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>'
+      };
+
+      const cards = [
+        { title: 'Áreas Activas', sub: `de ${this.data.areas.length} registradas`, count: actAreas.length, icon: icons.areas, cls: 'bg-amber-50 text-amber-700 border-amber-200', act: 'go-estructura' },
+        { title: 'Procesos Activos', sub: 'Vinculados a las áreas', count: actProcesos.length, icon: icons.proc, cls: 'bg-sky-50 text-sky-700 border-sky-200', act: 'go-estructura' },
+        { title: 'Usuarios Activos', sub: `de ${this.data.usuarios.length} cuentas`, count: actUsers.length, icon: icons.users, cls: 'bg-emerald-50 text-emerald-700 border-emerald-200', act: 'go-usuarios' },
+        { title: 'Plantillas 5S / ISO', sub: 'Listas de chequeo activas', count: actPlts.length, icon: icons.plt, cls: 'bg-slate-100 text-slate-700 border-slate-200', act: 'go-catalogos' }
+      ];
+
+      container.innerHTML = `
+        <section class="bg-white rounded-xl border border-slate-200 p-5 mb-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-amber-800 mb-1">Administración Local de Empresa</p>
+            <h1 class="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight">${escapeHtml(emp.nombre || 'Mi Empresa')}</h1>
+            <p class="text-xs text-slate-600 mt-1">Código: <span class="font-mono-code font-semibold text-slate-800">${escapeHtml(emp.id || '')}</span> · NIT: <span class="font-mono-code font-semibold text-slate-800">${escapeHtml(emp.nit || '—')}</span></p>
+          </div>
+          <div class="flex flex-wrap gap-2 shrink-0">
+            <button type="button" data-cadm-action="go-estructura" class="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-semibold text-xs transition">Gestionar Áreas</button>
+            <button type="button" data-cadm-action="go-usuarios" class="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs shadow-sm transition">+ Administrar Usuarios</button>
+          </div>
+        </section>
+
+        <section aria-label="Indicadores de configuración" class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4 mb-6">
+          ${cards.map(c => `
+            <button type="button" data-cadm-action="${c.act}" class="group text-left bg-white rounded-xl p-4 border border-slate-200 shadow-sm hover:shadow-md hover:border-slate-300 transition flex flex-col justify-between">
+              <div>
+                <div class="flex items-start justify-between gap-2">
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-slate-700 leading-snug">${escapeHtml(c.title)}</span>
+                  <span class="w-8 h-8 rounded-lg border ${c.cls} flex items-center justify-center shrink-0">${c.icon}</span>
+                </div>
+                <span class="block text-3xl font-extrabold font-mono-code text-slate-900 mt-2">${c.count}</span>
+                <span class="block text-xs text-slate-600 mt-1">${escapeHtml(c.sub)}</span>
+              </div>
+              <span class="mt-3 pt-2 border-t border-slate-100 text-[11px] font-semibold text-slate-700 group-hover:text-amber-800 flex items-center justify-between">
+                <span>Configurar</span>
+                <span aria-hidden="true">→</span>
+              </span>
+            </button>
+          `).join('')}
+        </section>
+
+        <section class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 bg-slate-50/80 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="font-bold text-slate-900 text-sm">Árbol Organizacional de Usuarios</h2>
+              <p class="text-xs text-slate-600">Distribución jerárquica actual por Dirección y por Área (Coordinador → Líderes → Colaboradores).</p>
+            </div>
+          </div>
+
+          <div class="p-5 space-y-4">
+            <div class="p-4 rounded-xl bg-slate-900 text-white">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-amber-400 mb-2">Dirección y Administración General</p>
+              <div class="flex flex-wrap gap-2">
+                ${topUsers.length === 0 ? '<span class="text-xs text-slate-300">Sin usuarios de Gerencia o Admin Empresa activos.</span>' : topUsers.map(u => `
+                  <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-xs">
+                    <strong class="font-semibold text-white">${escapeHtml(u.nombre)}</strong>
+                    <span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">${escapeHtml(u.rol)}</span>
+                  </span>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              ${actAreas.map(area => {
+                const areaUsers = actUsers.filter(u => u.area_id === area.id);
+                const coords = areaUsers.filter(u => u.rol === 'COORDINADOR');
+                const liders = areaUsers.filter(u => u.rol === 'LIDER');
+                const colabs = areaUsers.filter(u => u.rol === 'COLABORADOR');
+                return `
+                  <article class="rounded-xl border border-slate-200 p-4 space-y-3 bg-slate-50/40">
+                    <div class="flex items-center justify-between border-b border-slate-200 pb-2.5">
+                      <div>
+                        <h3 class="font-bold text-slate-900 text-sm">${escapeHtml(area.nombre)}</h3>
+                        <span class="font-mono-code text-[11px] text-slate-600">${escapeHtml(area.id)}</span>
+                      </div>
+                      ${coords.length === 0 ? '<span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-rose-50 text-rose-800 border border-rose-200">Sin Coordinador</span>' : ''}
+                    </div>
+                    <div class="space-y-2 text-xs">
+                      <div>
+                        <span class="font-semibold text-slate-700">Coordinador(es):</span>
+                        <span class="text-slate-600 ml-1">${coords.length > 0 ? coords.map(u => escapeHtml(u.nombre)).join(', ') : 'No asignado'}</span>
+                      </div>
+                      <div>
+                        <span class="font-semibold text-slate-700">Líderes (${liders.length}):</span>
+                        <span class="text-slate-600 ml-1">${liders.length > 0 ? liders.map(u => escapeHtml(u.nombre)).join(', ') : 'Ninguno'}</span>
+                      </div>
+                      <div>
+                        <span class="font-semibold text-slate-700">Colaboradores (${colabs.length}):</span>
+                        <span class="text-slate-600 ml-1">${colabs.length > 0 ? colabs.map(u => escapeHtml(u.nombre)).join(', ') : 'Ninguno'}</span>
+                      </div>
+                    </div>
+                  </article>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </section>
+      `;
+    },
+
+    renderEstructura(container) {
+      const areas = this.data.areas;
+      const selArea = areas.find(a => a.id === this.selectedAreaId) || areas[0];
+      if (selArea) this.selectedAreaId = selArea.id;
+      const procesos = selArea ? this.data.procesos.filter(p => p.area_id === selArea.id) : [];
+
+      container.innerHTML = `
+        <div class="bg-white rounded-xl border border-slate-200 p-5 mb-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-amber-800 mb-1">Estructura Operativa</p>
+            <h1 class="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight">Áreas y Procesos</h1>
+            <p class="text-xs text-slate-600 mt-0.5">Configura las áreas funcionales de tu empresa y sus procesos internos.</p>
+          </div>
+          <button type="button" data-cadm-action="modal-area" class="px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold rounded-lg text-sm shadow-sm transition shrink-0">
+            + Nueva Área
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <div class="lg:col-span-5 space-y-3">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-600 px-1">Áreas de la Empresa (${areas.length})</h2>
+            ${areas.length === 0 ? '<div class="bg-white rounded-xl border border-slate-200 p-6 text-xs text-slate-600">Aún no hay áreas registradas.</div>' : areas.map(a => {
+              const selected = selArea && a.id === selArea.id;
+              const act = this.isTrue(a.activa);
+              const nProc = this.data.procesos.filter(p => p.area_id === a.id).length;
+              return `
+                <article class="bg-white rounded-xl p-4 border-2 transition ${selected ? 'border-amber-500 shadow-md' : 'border-slate-200'}">
+                  <div class="flex items-start justify-between gap-2">
+                    <div>
+                      <span class="font-mono-code text-[11px] font-semibold text-slate-600">${escapeHtml(a.id)}</span>
+                      <h3 class="font-bold text-slate-900 text-sm mt-0.5">${escapeHtml(a.nombre)}</h3>
+                      ${this.isTrue(a.requiere_datos_tecnicos) ? '<span class="inline-block mt-1 text-[10px] px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-semibold">Exige Datos Técnicos Producción</span>' : ''}
+                    </div>
+                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase border ${act ? 'bg-emerald-50 text-emerald-900 border-emerald-200' : 'bg-slate-100 text-slate-600 border-slate-200'}">${act ? 'Activa' : 'Inactiva'}</span>
+                  </div>
+                  <div class="flex items-center justify-between pt-3 mt-3 border-t border-slate-100 text-xs text-slate-600">
+                    <span><strong class="font-mono-code text-slate-900">${nProc}</strong> proceso(s)</span>
+                    <div class="flex gap-3">
+                      <button type="button" data-cadm-action="select-area" data-id="${escapeHtml(a.id)}" aria-pressed="${selected}" class="font-bold ${selected ? 'text-slate-900 underline' : 'text-slate-700 hover:text-slate-900'}">${selected ? 'Viendo procesos' : 'Ver procesos'}</button>
+                      <button type="button" data-cadm-action="modal-area" data-id="${escapeHtml(a.id)}" aria-label="Editar área ${escapeHtml(a.nombre)}" class="text-amber-700 hover:text-amber-800 font-bold">Editar</button>
+                    </div>
+                  </div>
+                </article>
+              `;
+            }).join('')}
+          </div>
+
+          <div class="lg:col-span-7">
+            ${selArea ? `
+              <section class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-5 py-4 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <span class="text-[10px] uppercase tracking-wider text-amber-400 font-bold">Procesos del Área</span>
+                    <h2 class="text-base font-bold">${escapeHtml(selArea.nombre)}</h2>
+                  </div>
+                  <button type="button" data-cadm-action="modal-proceso" class="px-3.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold transition">+ Nuevo Proceso</button>
+                </div>
+                <div class="p-5 divide-y divide-slate-100">
+                  ${procesos.length === 0 ? '<p class="text-xs text-slate-600 py-4">Esta área aún no tiene procesos registrados.</p>' : procesos.map(p => `
+                    <div class="py-3 flex items-center justify-between gap-3 text-sm">
+                      <div>
+                        <p class="font-semibold text-slate-900">${escapeHtml(p.nombre)}</p>
+                        <span class="font-mono-code text-[11px] text-slate-600">${escapeHtml(p.id)}</span>
+                        <span class="text-xs text-slate-600"> · ${this.isTrue(p.activo) ? 'Activo' : 'Inactivo'}</span>
+                      </div>
+                      <button type="button" data-cadm-action="modal-proceso" data-id="${escapeHtml(p.id)}" aria-label="Editar proceso ${escapeHtml(p.nombre)}" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold hover:bg-slate-50">Editar</button>
+                    </div>
+                  `).join('')}
+                </div>
+              </section>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    },
+
+    renderUsuarios(container) {
+      container.innerHTML = `
+        <div class="bg-white rounded-xl border border-slate-200 p-5 mb-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-amber-800 mb-1">Control de Acceso Local</p>
+            <h1 class="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight">Usuarios y Roles de mi Empresa</h1>
+            <p class="text-xs text-slate-600 mt-0.5">Crea cuentas, asigna roles jerárquicos y restablece contraseñas del personal.</p>
+          </div>
+          <button type="button" data-cadm-action="modal-usuario" class="px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold rounded-lg text-sm shadow-sm transition shrink-0">
+            + Nuevo Usuario
+          </button>
+        </div>
+
+        <search class="block bg-white rounded-xl border border-slate-200 p-3.5 mb-4 shadow-sm">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div>
+              <label for="cadmUserSearch" class="visually-hidden">Buscar usuario</label>
+              <input id="cadmUserSearch" name="search" type="search" value="${escapeHtml(this.userFilter.search)}" placeholder="Buscar por nombre o @usuario..."
+                class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm bg-slate-50 focus:bg-white focus:border-amber-600" />
+            </div>
+            <div>
+              <label for="cadmUserRol" class="visually-hidden">Filtrar por rol</label>
+              <select id="cadmUserRol" name="rol" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm bg-slate-50">
+                <option value="TODOS" ${this.userFilter.rol === 'TODOS' ? 'selected' : ''}>Todos los Roles</option>
+                ${['ADMIN_EMPRESA', 'GERENCIA', 'COORDINADOR', 'LIDER', 'COLABORADOR'].map(r => `<option value="${r}" ${this.userFilter.rol === r ? 'selected' : ''}>${r}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label for="cadmUserArea" class="visually-hidden">Filtrar por área</label>
+              <select id="cadmUserArea" name="area" class="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm bg-slate-50">
+                <option value="TODAS" ${this.userFilter.area === 'TODAS' ? 'selected' : ''}>Todas las Áreas</option>
+                ${this.data.areas.map(a => `<option value="${escapeHtml(a.id)}" ${this.userFilter.area === a.id ? 'selected' : ''}>${escapeHtml(a.nombre)}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+        </search>
+
+        <div id="cadmUsersResults"></div>
+      `;
+
+      document.getElementById('cadmUserSearch').addEventListener('input', (e) => {
+        this.userFilter.search = e.target.value;
+        this.renderUsersTableOnly();
+      });
+      document.getElementById('cadmUserRol').addEventListener('change', (e) => {
+        this.userFilter.rol = e.target.value;
+        this.renderUsersTableOnly();
+      });
+      document.getElementById('cadmUserArea').addEventListener('change', (e) => {
+        this.userFilter.area = e.target.value;
+        this.renderUsersTableOnly();
+      });
+
+      this.renderUsersTableOnly();
+    },
+
+    renderUsersTableOnly() {
+      const slot = document.getElementById('cadmUsersResults');
+      if (!slot) return;
+      const areaName = (id) => (this.data.areas.find(a => a.id === id) || {}).nombre || 'General / Sin área';
+      const q = this.userFilter.search.toLowerCase();
+
+      const filtered = this.data.usuarios.filter(u => {
+        if (this.userFilter.rol !== 'TODOS' && u.rol !== this.userFilter.rol) return false;
+        if (this.userFilter.area !== 'TODAS' && u.area_id !== this.userFilter.area) return false;
+        if (q && !`${u.nombre} ${u.usuario}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        slot.innerHTML = '<div class="bg-white rounded-xl border border-slate-200 p-8 text-center text-sm text-slate-600 shadow-sm">No hay usuarios que coincidan con los filtros seleccionados.</div>';
+        return;
+      }
+
+      slot.innerHTML = `
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div tabindex="0" role="region" aria-labelledby="cadmUsrCaption" class="signc-table-region overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+              <caption id="cadmUsrCaption" class="visually-hidden">Usuarios registrados en la empresa</caption>
+              <thead>
+                <tr class="bg-slate-100 border-b-2 border-slate-900 text-[11px] font-bold uppercase tracking-wider text-slate-700">
+                  <th scope="col" class="py-3 px-4">Nombre / Usuario</th>
+                  <th scope="col" class="py-3 px-4">Rol</th>
+                  <th scope="col" class="py-3 px-4">Área Asignada</th>
+                  <th scope="col" class="py-3 px-4">Estado</th>
+                  <th scope="col" class="py-3 px-4 text-right">Acción</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${filtered.map(u => {
+                  const act = this.isTrue(u.activo);
+                  const isSelf = u.id === AppState.user.id;
+                  return `
+                    <tr class="hover:bg-slate-50">
+                      <th scope="row" class="py-3 px-4 font-normal">
+                        <p class="font-bold text-slate-900">${escapeHtml(u.nombre)} ${isSelf ? '<span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 font-semibold">Tú</span>' : ''}</p>
+                        <span class="font-mono-code text-xs text-slate-600">@${escapeHtml(u.usuario)}</span>
+                      </th>
+                      <td class="py-3 px-4"><span class="text-xs font-bold text-amber-800">${escapeHtml(u.rol)}</span></td>
+                      <td class="py-3 px-4 text-xs text-slate-700">${escapeHtml(areaName(u.area_id))}</td>
+                      <td class="py-3 px-4">
+                        <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase border ${act ? 'bg-emerald-50 text-emerald-900 border-emerald-200' : 'bg-slate-100 text-slate-600 border-slate-200'}">${act ? 'Activo' : 'Inactivo'}</span>
+                      </td>
+                      <td class="py-3 px-4 text-right">
+                        <button type="button" data-cadm-action="modal-usuario" data-id="${escapeHtml(u.id)}" aria-label="Editar usuario ${escapeHtml(u.nombre)}"
+                          class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold hover:bg-slate-50">Editar</button>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    },
+
+    renderCatalogosY5s(container) {
+      const ownCats = this.data.catalogos.filter(c => c.empresa_id === AppState.user.empresa_id);
+      const globalCats = this.data.catalogos.filter(c => c.empresa_id === 'GLOBAL');
+      const plts = this.data.plantillas;
+      const selPlt = plts.find(p => p.id === this.selectedPlantillaId) || plts[0];
+      if (selPlt) this.selectedPlantillaId = selPlt.id;
+      const crits = selPlt ? this.data.criterios.filter(c => c.plantilla_id === selPlt.id) : [];
+
+      container.innerHTML = `
+        <div class="bg-white rounded-xl border border-slate-200 p-5 mb-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-amber-800 mb-1">Estándares de Calidad</p>
+            <h1 class="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight">Catálogos y Plantillas 5S</h1>
+            <p class="text-xs text-slate-600 mt-0.5">Personaliza listas desplegables propias y listas de chequeo de auditoría.</p>
+          </div>
+          <div role="tablist" aria-label="Secciones de estándares" class="flex gap-1.5 bg-slate-900 p-1 rounded-xl text-xs font-semibold shrink-0">
+            <button type="button" id="cadmTabCat" role="tab" aria-controls="cadmStdPanel" aria-selected="${this.catSubTab === 'catalogos'}" data-cadm-action="set-cat-tab" data-tab="catalogos"
+              class="px-3.5 py-2 rounded-lg ${this.catSubTab === 'catalogos' ? 'bg-amber-500 text-slate-950 font-bold' : 'text-slate-200'}">Catálogos SGC</button>
+            <button type="button" id="cadmTab5s" role="tab" aria-controls="cadmStdPanel" aria-selected="${this.catSubTab === 'plantillas'}" data-cadm-action="set-cat-tab" data-tab="plantillas"
+              class="px-3.5 py-2 rounded-lg ${this.catSubTab === 'plantillas' ? 'bg-amber-500 text-slate-950 font-bold' : 'text-slate-200'}">Plantillas 5S (${plts.length})</button>
+          </div>
+        </div>
+
+        <div id="cadmStdPanel" role="tabpanel" aria-labelledby="${this.catSubTab === 'catalogos' ? 'cadmTabCat' : 'cadmTab5s'}">
+          ${this.catSubTab === 'catalogos' ? `
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              <section class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+                <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+                  <div>
+                    <h2 class="font-bold text-slate-900 text-sm">Ítems Propios de mi Empresa</h2>
+                    <p class="text-xs text-slate-600">Editables exclusivamente para tu organización.</p>
+                  </div>
+                  <button type="button" data-cadm-action="modal-catalogo" class="px-3.5 py-2 rounded-lg bg-slate-900 text-white text-xs font-bold">+ Nuevo Ítem</button>
+                </div>
+                <div class="divide-y divide-slate-100">
+                  ${ownCats.length === 0 ? '<p class="text-xs text-slate-600 py-4">Aún no has creado ítems personalizados; tu empresa usa los catálogos globales.</p>' : ownCats.map(c => `
+                    <div class="py-3 flex items-center justify-between gap-3 text-sm">
+                      <div>
+                        <span class="inline-block text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-amber-100 text-amber-900 mr-2">${escapeHtml(c.grupo)}</span>
+                        <span class="font-semibold text-slate-900">${escapeHtml(c.valor)}</span>
+                        <span class="text-xs text-slate-600 ml-1">· ${this.isTrue(c.activo) ? 'Activo' : 'Inactivo'}</span>
+                      </div>
+                      <button type="button" data-cadm-action="modal-catalogo" data-id="${escapeHtml(c.id)}" aria-label="Editar catálogo ${escapeHtml(c.valor)}" class="px-3 py-1 rounded-lg border border-slate-300 text-xs font-semibold hover:bg-slate-50">Editar</button>
+                    </div>
+                  `).join('')}
+                </div>
+              </section>
+
+              <section class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+                <div class="mb-4 pb-3 border-b border-slate-100">
+                  <h2 class="font-bold text-slate-900 text-sm">Catálogos Base Heredados (Global)</h2>
+                  <p class="text-xs text-slate-600">Disponibles automáticamente en los formularios (solo lectura).</p>
+                </div>
+                <div class="divide-y divide-slate-100 max-h-96 overflow-y-auto pr-1">
+                  ${globalCats.map(c => `
+                    <div class="py-2.5 flex items-center justify-between gap-2 text-xs">
+                      <div>
+                        <span class="inline-block text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-slate-100 text-slate-700 mr-2">${escapeHtml(c.grupo)}</span>
+                        <span class="text-slate-800 font-medium">${escapeHtml(c.valor)}</span>
+                      </div>
+                      <span class="text-[10px] font-semibold text-slate-600 uppercase">Global</span>
+                    </div>
+                  `).join('')}
+                </div>
+              </section>
+            </div>
+          ` : `
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+              <div class="lg:col-span-4 space-y-3">
+                <div class="flex items-center justify-between px-1">
+                  <h2 class="text-xs font-bold uppercase tracking-wider text-slate-600">Plantillas</h2>
+                  <button type="button" data-cadm-action="modal-plantilla" class="text-xs font-bold text-amber-800 hover:text-amber-900">+ Nueva Plantilla</button>
+                </div>
+                ${plts.length === 0 ? '<div class="bg-white rounded-xl border border-slate-200 p-5 text-xs text-slate-600">Sin plantillas creadas.</div>' : plts.map(p => {
+                  const sel = selPlt && p.id === selPlt.id;
+                  const act = this.isTrue(p.activa);
+                  return `
+                    <article class="bg-white rounded-xl p-4 border-2 transition ${sel ? 'border-amber-500 shadow-md' : 'border-slate-200'}">
+                      <div class="flex items-start justify-between gap-2">
+                        <div>
+                          <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-slate-100 text-slate-700">${escapeHtml(p.tipo)} · v${escapeHtml(p.version)}</span>
+                          <h3 class="font-bold text-slate-900 text-sm mt-1.5">${escapeHtml(p.nombre)}</h3>
+                        </div>
+                        <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded border ${act ? 'bg-emerald-50 text-emerald-900 border-emerald-200' : 'bg-slate-100 text-slate-600 border-slate-200'}">${act ? 'Activa' : 'Inactiva'}</span>
+                      </div>
+                      <div class="flex justify-between items-center pt-3 mt-3 border-t border-slate-100 text-xs">
+                        <button type="button" data-cadm-action="select-plantilla" data-id="${escapeHtml(p.id)}" class="font-bold ${sel ? 'text-slate-900 underline' : 'text-slate-700'}">${sel ? 'Seleccionada' : 'Ver criterios'}</button>
+                        <button type="button" data-cadm-action="modal-plantilla" data-id="${escapeHtml(p.id)}" aria-label="Editar plantilla ${escapeHtml(p.nombre)}" class="text-amber-700 font-bold">Editar</button>
+                      </div>
+                    </article>
+                  `;
+                }).join('')}
+              </div>
+
+              <div class="lg:col-span-8">
+                ${selPlt ? `
+                  <section class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="px-5 py-4 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <span class="text-[10px] uppercase tracking-wider text-amber-400 font-bold">Criterios de Evaluación</span>
+                        <h2 class="text-base font-bold">${escapeHtml(selPlt.nombre)}</h2>
+                      </div>
+                      <button type="button" data-cadm-action="modal-criterio" class="px-3.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold transition">+ Agregar Criterio</button>
+                    </div>
+                    <div class="p-5 divide-y divide-slate-100">
+                      ${crits.length === 0 ? '<p class="text-xs text-slate-600 py-4">Sin criterios en esta plantilla. Agrega preguntas para habilitar el checklist.</p>' : crits.map(cr => `
+                        <div class="py-3 flex items-start justify-between gap-3 text-sm">
+                          <div>
+                            <div class="flex items-center gap-2 mb-1">
+                              <span class="font-mono-code text-[11px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-800">#${escapeHtml(cr.orden)}</span>
+                              <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-slate-900 text-amber-300">${escapeHtml(cr.categoria)}</span>
+                              <span class="font-mono-code text-xs font-semibold text-slate-600">${escapeHtml(cr.puntaje_max)} pts</span>
+                            </div>
+                            <p class="text-slate-900 font-medium">${escapeHtml(cr.pregunta)}</p>
+                          </div>
+                          <button type="button" data-cadm-action="modal-criterio" data-id="${escapeHtml(cr.id)}" aria-label="Editar criterio ${escapeHtml(cr.categoria)}" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold hover:bg-slate-50 shrink-0">Editar</button>
+                        </div>
+                      `).join('')}
+                    </div>
+                  </section>
+                ` : ''}
+              </div>
+            </div>
+          `}
+        </div>
+      `;
+    },
+
+    openAreaModal(id) {
+      const a = id ? this.data.areas.find(x => x.id === id) : {};
+      openAppDialog({
+        title: id ? 'Editar Área' : 'Nueva Área',
+        bodyHtml: `
+          <form id="cadmAreaForm" class="p-6 space-y-4 text-sm">
+            <div>
+              <label for="cadmAreaNombre" class="block text-xs font-bold uppercase text-slate-700 mb-1">Nombre del Área *</label>
+              <input id="cadmAreaNombre" name="nombre" required maxlength="120" value="${escapeHtml(a.nombre || '')}" class="w-full px-3.5 py-2 rounded-lg border border-slate-300" />
+            </div>
+            <label for="cadmAreaTec" class="flex items-center gap-2 text-xs font-semibold text-slate-700">
+              <input id="cadmAreaTec" name="requiere_datos_tecnicos" type="checkbox" ${this.isTrue(a.requiere_datos_tecnicos) ? 'checked' : ''} />
+              Exigir campos técnicos de Producción (calibre, longitud, peso, maquinaria)
+            </label>
+            ${id ? `<label for="cadmAreaActiva" class="flex items-center gap-2 text-xs font-semibold"><input id="cadmAreaActiva" name="activa" type="checkbox" ${this.isTrue(a.activa) ? 'checked' : ''} /> Área activa</label>` : ''}
+            <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+              <button type="button" id="cadmCancelBtn" class="px-4 py-2 rounded-lg border border-slate-300 font-semibold">Cancelar</button>
+              <button type="submit" class="px-5 py-2 rounded-lg bg-amber-500 text-slate-950 font-bold">Guardar Área</button>
+            </div>
+          </form>
+        `,
+        onMount: (dlg) => {
+          dlg.querySelector('#cadmCancelBtn').addEventListener('click', closeModal);
+          dlg.querySelector('#cadmAreaForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            this.runSave('apiCompanyAdminSaveArea', {
+              id: id || undefined,
+              nombre: document.getElementById('cadmAreaNombre').value,
+              requiere_datos_tecnicos: document.getElementById('cadmAreaTec').checked,
+              activa: id ? document.getElementById('cadmAreaActiva').checked : true
+            }, (res) => { this.selectedAreaId = res.id; });
+          });
+        }
+      });
+    },
+
+    openProcesoModal(id) {
+      const p = id ? this.data.procesos.find(x => x.id === id) : { area_id: this.selectedAreaId };
+      openAppDialog({
+        title: id ? 'Editar Proceso' : 'Nuevo Proceso',
+        bodyHtml: `
+          <form id="cadmProForm" class="p-6 space-y-4 text-sm">
+            <div>
+              <label for="cadmProArea" class="block text-xs font-bold uppercase text-slate-700 mb-1">Área *</label>
+              <select id="cadmProArea" name="area_id" required class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50">
+                ${this.data.areas.map(a => `<option value="${escapeHtml(a.id)}" ${p.area_id === a.id ? 'selected' : ''}>${escapeHtml(a.nombre)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label for="cadmProNombre" class="block text-xs font-bold uppercase text-slate-700 mb-1">Nombre del Proceso *</label>
+              <input id="cadmProNombre" name="nombre" required maxlength="120" value="${escapeHtml(p.nombre || '')}" class="w-full px-3.5 py-2 rounded-lg border border-slate-300" />
+            </div>
+            ${id ? `<label for="cadmProActivo" class="flex items-center gap-2 text-xs font-semibold"><input id="cadmProActivo" name="activo" type="checkbox" ${this.isTrue(p.activo) ? 'checked' : ''} /> Proceso activo</label>` : ''}
+            <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+              <button type="button" id="cadmCancelBtn" class="px-4 py-2 rounded-lg border border-slate-300 font-semibold">Cancelar</button>
+              <button type="submit" class="px-5 py-2 rounded-lg bg-amber-500 text-slate-950 font-bold">Guardar Proceso</button>
+            </div>
+          </form>
+        `,
+        onMount: (dlg) => {
+          dlg.querySelector('#cadmCancelBtn').addEventListener('click', closeModal);
+          dlg.querySelector('#cadmProForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            this.runSave('apiCompanyAdminSaveProceso', {
+              id: id || undefined,
+              area_id: document.getElementById('cadmProArea').value,
+              nombre: document.getElementById('cadmProNombre').value,
+              activo: id ? document.getElementById('cadmProActivo').checked : true
+            });
+          });
+        }
+      });
+    },
+
+    openUsuarioModal(id) {
+      const u = id ? this.data.usuarios.find(x => x.id === id) : { rol: 'COLABORADOR' };
+      const isSelf = id && id === AppState.user.id;
+      openAppDialog({
+        title: id ? 'Editar Usuario de Empresa' : 'Nuevo Usuario de Empresa',
+        bodyHtml: `
+          <form id="cadmUsrForm" class="p-6 space-y-4 text-sm">
+            <div class="grid sm:grid-cols-2 gap-3">
+              <div>
+                <label for="cadmUsrNombre" class="block text-xs font-bold uppercase text-slate-700 mb-1">Nombre completo *</label>
+                <input id="cadmUsrNombre" name="nombre" autocomplete="name" required maxlength="120" value="${escapeHtml(u.nombre || '')}" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+              </div>
+              <div>
+                <label for="cadmUsrLogin" class="block text-xs font-bold uppercase text-slate-700 mb-1">Usuario de acceso *</label>
+                <input id="cadmUsrLogin" name="usuario" autocomplete="username" spellcheck="false" autocorrect="off" autocapitalize="none" required maxlength="80" value="${escapeHtml(u.usuario || '')}" class="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono-code" />
+              </div>
+            </div>
+            <div class="grid sm:grid-cols-2 gap-3">
+              <div>
+                <label for="cadmUsrRol" class="block text-xs font-bold uppercase text-slate-700 mb-1">Rol Jerárquico *</label>
+                <select id="cadmUsrRol" name="rol" ${isSelf ? 'disabled' : ''} required class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50">
+                  ${['ADMIN_EMPRESA', 'GERENCIA', 'COORDINADOR', 'LIDER', 'COLABORADOR'].map(r => `<option value="${r}" ${u.rol === r ? 'selected' : ''}>${r}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label for="cadmUsrArea" class="block text-xs font-bold uppercase text-slate-700 mb-1">Área Principal</label>
+                <select id="cadmUsrArea" name="area_id" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50">
+                  <option value="">-- General / Sin área fija --</option>
+                  ${this.data.areas.map(a => `<option value="${escapeHtml(a.id)}" ${u.area_id === a.id ? 'selected' : ''}>${escapeHtml(a.nombre)}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            <div>
+              <label for="cadmUsrPass" class="block text-xs font-bold uppercase text-slate-700 mb-1">${id ? 'Nueva Contraseña (mín. 8 caracteres, dejar vacío para mantener)' : 'Contraseña inicial (mín. 8 caracteres) *'}</label>
+              <div class="relative">
+                <input id="cadmUsrPass" name="new-password" type="password" minlength="8" autocomplete="new-password" ${id ? '' : 'required'} placeholder="••••••••" class="w-full px-3 py-2 pr-20 rounded-lg border border-slate-300" />
+                <button type="button" id="cadmToggleUsrPwd" aria-pressed="false" aria-controls="cadmUsrPass" class="absolute right-2 top-1/2 -translate-y-1/2 px-2.5 py-1 rounded text-xs font-semibold text-slate-700 hover:bg-slate-100">Mostrar</button>
+              </div>
+            </div>
+            ${id && !isSelf ? `<label for="cadmUsrActivo" class="flex items-center gap-2 text-xs font-semibold"><input id="cadmUsrActivo" name="activo" type="checkbox" ${this.isTrue(u.activo) ? 'checked' : ''} /> Usuario activo</label>` : ''}
+            <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+              <button type="button" id="cadmCancelBtn" class="px-4 py-2 rounded-lg border border-slate-300 font-semibold">Cancelar</button>
+              <button type="submit" class="px-5 py-2 rounded-lg bg-amber-500 text-slate-950 font-bold">Guardar Usuario</button>
+            </div>
+          </form>
+        `,
+        onMount: (dlg) => {
+          dlg.querySelector('#cadmCancelBtn').addEventListener('click', closeModal);
+          const pwdInput = dlg.querySelector('#cadmUsrPass');
+          const toggleBtn = dlg.querySelector('#cadmToggleUsrPwd');
+          toggleBtn.addEventListener('click', () => {
+            const show = pwdInput.type === 'password';
+            pwdInput.type = show ? 'text' : 'password';
+            toggleBtn.setAttribute('aria-pressed', String(show));
+            toggleBtn.textContent = show ? 'Ocultar' : 'Mostrar';
+          });
+          dlg.querySelector('#cadmUsrForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const activeEl = document.getElementById('cadmUsrActivo');
+            this.runSave('apiCompanyAdminSaveUsuario', {
+              id: id || undefined,
+              nombre: document.getElementById('cadmUsrNombre').value,
+              usuario: document.getElementById('cadmUsrLogin').value,
+              rol: document.getElementById('cadmUsrRol').value,
+              area_id: document.getElementById('cadmUsrArea').value,
+              password: pwdInput.value || undefined,
+              activo: activeEl ? activeEl.checked : true
+            });
+          });
+        }
+      });
+    },
+
+    openCatalogoModal(id) {
+      const c = id ? this.data.catalogos.find(x => x.id === id) : {};
+      openAppDialog({
+        title: id ? 'Editar Ítem de Catálogo' : 'Nuevo Ítem de Empresa',
+        bodyHtml: `
+          <form id="cadmCatForm" class="p-6 space-y-4 text-sm">
+            <div>
+              <label for="cadmCatGrupo" class="block text-xs font-bold uppercase text-slate-700 mb-1">Lista / Grupo *</label>
+              <select id="cadmCatGrupo" name="grupo" required class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50">
+                ${['ORIGEN', 'FUENTE_DETECCION', 'METODO_ANALISIS', 'TIPO_CORRECCION', 'CAT_COSTO'].map(g => `<option value="${g}" ${c.grupo === g ? 'selected' : ''}>${g}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label for="cadmCatValor" class="block text-xs font-bold uppercase text-slate-700 mb-1">Valor visible *</label>
+              <input id="cadmCatValor" name="valor" required maxlength="140" value="${escapeHtml(c.valor || '')}" class="w-full px-3.5 py-2 rounded-lg border border-slate-300" />
+            </div>
+            ${id ? `<label for="cadmCatActivo" class="flex items-center gap-2 text-xs font-semibold"><input id="cadmCatActivo" name="activo" type="checkbox" ${this.isTrue(c.activo) ? 'checked' : ''} /> Activo</label>` : ''}
+            <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+              <button type="button" id="cadmCancelBtn" class="px-4 py-2 rounded-lg border border-slate-300 font-semibold">Cancelar</button>
+              <button type="submit" class="px-5 py-2 rounded-lg bg-amber-500 text-slate-950 font-bold">Guardar Ítem</button>
+            </div>
+          </form>
+        `,
+        onMount: (dlg) => {
+          dlg.querySelector('#cadmCancelBtn').addEventListener('click', closeModal);
+          dlg.querySelector('#cadmCatForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            this.runSave('apiCompanyAdminSaveCatalogo', {
+              id: id || undefined,
+              grupo: document.getElementById('cadmCatGrupo').value,
+              valor: document.getElementById('cadmCatValor').value,
+              activo: id ? document.getElementById('cadmCatActivo').checked : true
+            });
+          });
+        }
+      });
+    },
+
+    openPlantillaModal(id) {
+      const p = id ? this.data.plantillas.find(x => x.id === id) : { tipo: '5S', version: '1.0' };
+      openAppDialog({
+        title: id ? 'Editar Plantilla de Auditoría' : 'Nueva Plantilla de Auditoría',
+        bodyHtml: `
+          <form id="cadmPltForm" class="p-6 space-y-4 text-sm">
+            <div>
+              <label for="cadmPltNombre" class="block text-xs font-bold uppercase text-slate-700 mb-1">Nombre de la Plantilla *</label>
+              <input id="cadmPltNombre" name="nombre" required maxlength="140" value="${escapeHtml(p.nombre || '')}" placeholder="Ej. Auditoría 5S Soldadura" class="w-full px-3.5 py-2 rounded-lg border border-slate-300" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="cadmPltTipo" class="block text-xs font-bold uppercase text-slate-700 mb-1">Tipo *</label>
+                <select id="cadmPltTipo" name="tipo" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50">
+                  <option value="5S" ${p.tipo === '5S' ? 'selected' : ''}>5S</option>
+                  <option value="ISO_9001" ${p.tipo === 'ISO_9001' ? 'selected' : ''}>ISO 9001</option>
+                </select>
+              </div>
+              <div>
+                <label for="cadmPltVer" class="block text-xs font-bold uppercase text-slate-700 mb-1">Versión *</label>
+                <input id="cadmPltVer" name="version" required maxlength="20" value="${escapeHtml(p.version || '1.0')}" class="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono-code" />
+              </div>
+            </div>
+            ${id ? `<label for="cadmPltActiva" class="flex items-center gap-2 text-xs font-semibold"><input id="cadmPltActiva" name="activa" type="checkbox" ${this.isTrue(p.activa) ? 'checked' : ''} /> Plantilla activa</label>` : ''}
+            <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+              <button type="button" id="cadmCancelBtn" class="px-4 py-2 rounded-lg border border-slate-300 font-semibold">Cancelar</button>
+              <button type="submit" class="px-5 py-2 rounded-lg bg-amber-500 text-slate-950 font-bold">Guardar Plantilla</button>
+            </div>
+          </form>
+        `,
+        onMount: (dlg) => {
+          dlg.querySelector('#cadmCancelBtn').addEventListener('click', closeModal);
+          dlg.querySelector('#cadmPltForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            this.runSave('apiCompanyAdminSavePlantilla', {
+              id: id || undefined,
+              nombre: document.getElementById('cadmPltNombre').value,
+              tipo: document.getElementById('cadmPltTipo').value,
+              version: document.getElementById('cadmPltVer').value,
+              activa: id ? document.getElementById('cadmPltActiva').checked : true
+            }, (res) => { this.selectedPlantillaId = res.id; });
+          });
+        }
+      });
+    },
+
+    openCriterioModal(id) {
+      const critsOfPlt = this.data.criterios.filter(c => c.plantilla_id === this.selectedPlantillaId);
+      const cr = id ? critsOfPlt.find(x => x.id === id) : { categoria: 'SEIRI', puntaje_max: 10, orden: critsOfPlt.length + 1 };
+      openAppDialog({
+        title: id ? 'Editar Criterio' : 'Nuevo Criterio de Evaluación',
+        bodyHtml: `
+          <form id="cadmCritForm" class="p-6 space-y-4 text-sm">
+            <div class="grid grid-cols-3 gap-3">
+              <div>
+                <label for="cadmCritCat" class="block text-xs font-bold uppercase text-slate-700 mb-1">Categoría / S *</label>
+                <input id="cadmCritCat" name="categoria" required maxlength="60" list="cadm5sList" value="${escapeHtml(cr.categoria || 'SEIRI')}" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+                <datalist id="cadm5sList">
+                  <option value="SEIRI"></option>
+                  <option value="SEITON"></option>
+                  <option value="SEISO"></option>
+                  <option value="SEIKETSU"></option>
+                  <option value="SHITSUKE"></option>
+                </datalist>
+              </div>
+              <div>
+                <label for="cadmCritPts" class="block text-xs font-bold uppercase text-slate-700 mb-1">Puntaje Máx. *</label>
+                <input id="cadmCritPts" name="puntaje_max" type="number" min="1" max="100" inputmode="numeric" required value="${escapeHtml(cr.puntaje_max || 10)}" class="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono-code" />
+              </div>
+              <div>
+                <label for="cadmCritOrd" class="block text-xs font-bold uppercase text-slate-700 mb-1">Orden *</label>
+                <input id="cadmCritOrd" name="orden" type="number" min="1" max="99" inputmode="numeric" required value="${escapeHtml(cr.orden || 1)}" class="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono-code" />
+              </div>
+            </div>
+            <div>
+              <label for="cadmCritPreg" class="block text-xs font-bold uppercase text-slate-700 mb-1">Pregunta de Verificación *</label>
+              <textarea id="cadmCritPreg" name="pregunta" rows="3" required maxlength="400" class="w-full px-3.5 py-2 rounded-lg border border-slate-300">${escapeHtml(cr.pregunta || '')}</textarea>
+            </div>
+            <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+              <button type="button" id="cadmCancelBtn" class="px-4 py-2 rounded-lg border border-slate-300 font-semibold">Cancelar</button>
+              <button type="submit" class="px-5 py-2 rounded-lg bg-amber-500 text-slate-950 font-bold">Guardar Criterio</button>
+            </div>
+          </form>
+        `,
+        onMount: (dlg) => {
+          dlg.querySelector('#cadmCancelBtn').addEventListener('click', closeModal);
+          dlg.querySelector('#cadmCritForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            this.runSave('apiCompanyAdminSaveCriterio', {
+              id: id || undefined,
+              plantilla_id: this.selectedPlantillaId,
+              categoria: document.getElementById('cadmCritCat').value,
+              puntaje_max: document.getElementById('cadmCritPts').value,
+              orden: document.getElementById('cadmCritOrd').value,
+              pregunta: document.getElementById('cadmCritPreg').value
+            });
+          });
+        }
+      });
+    },
+
+    async runSave(fnName, payload, onOk) {
+      closeModal();
+      setLoadingState(true);
+      try {
+        const res = await ApiClient.call(fnName, AppState.token, payload);
+        if (onOk) onOk(res);
+        showToast('Configuración actualizada correctamente', 'success');
+        await this.loadSection(this.currentSection, document.getElementById('mainContent'));
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        setLoadingState(false);
+      }
+    }
+  };
+</script>
