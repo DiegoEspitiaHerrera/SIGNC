@@ -40,7 +40,7 @@ function audGetDashboardData(user) {
  * Crea una nueva auditoría 5S en estado EN_CURSO.
  */
 function audCreate(user, payload) {
-  if ([ROLES.GERENCIA, ROLES.COORDINADOR, ROLES.LIDER, ROLES.ADMIN_EMPRESA].indexOf(user.rol) === -1) {
+  if ([ROLES.GERENCIA, ROLES.COORDINADOR, ROLES.LIDER].indexOf(user.rol) === -1) {
     throw new Error('No tienes permisos para iniciar auditorías.');
   }
   if (!payload || !payload.plantilla_id || !payload.area_id) {
@@ -54,7 +54,7 @@ function audCreate(user, payload) {
 
     assertAreaInEmpresa_(user.empresa_id, payload.area_id, 'Área a auditar');
     if (payload.responsable_area_id) {
-      assertUserInEmpresa_(user.empresa_id, payload.responsable_area_id, 'Responsable de área');
+      assertOperationalUserInEmpresa_(user.empresa_id, payload.responsable_area_id, 'Responsable de área');
     }
 
     var now = new Date().toISOString();

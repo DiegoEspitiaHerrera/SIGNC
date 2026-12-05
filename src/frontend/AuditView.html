@@ -1,9 +1,19 @@
 <script>
   const AuditUI = {
     data: { plantillas: [], auditorias: [] },
+    filter: { area: 'TODAS', estado: 'TODOS' },
     current: null,
     draftAnswers: {},
     _delegated: false,
+
+    renderAreaUserOptions(areaId) {
+      const inArea = AppState.usuarios.filter(u => u.area_id === areaId);
+      const coord = inArea.find(u => u.rol === 'COORDINADOR');
+      const defId = coord ? coord.id : '';
+      const opts = inArea.length > 0 ? inArea : AppState.usuarios;
+      return `<option value="">-- Seleccionar --</option>` +
+        opts.map(u => `<option value="${escapeHtml(u.id)}" ${u.id === defId ? 'selected' : ''}>${escapeHtml(u.nombre)} (${escapeHtml(u.rol)})</option>`).join('');
+    },
 
     ensureDelegation(container) {
       if (this._delegated) return;
@@ -49,11 +59,16 @@
 
     renderList(container) {
       this.ensureDelegation(container);
-      const list = this.data.auditorias;
+      const allList = this.data.auditorias;
+      const list = allList.filter(a => {
+        if (this.filter.area !== 'TODAS' && a.area_id !== this.filter.area) return false;
+        if (this.filter.estado !== 'TODOS' && a.estado !== this.filter.estado) return false;
+        return true;
+      });
       container.innerHTML = `
-        <div class="bg-white rounded-xl border border-slate-200 p-5 mb-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="bg-white rounded-xl border border-slate-200 p-5 mb-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <p class=" text-[11px] font-semibold uppercase tracking-wider text-amber-800 mb-1">Inspección en Planta · Metodología 5S</p>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-amber-800 mb-1">Inspección en Planta · Metodología 5S</p>
             <h1 class="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight">Auditorías 5S e ISO</h1>
             <p class="text-xs text-slate-600 mt-0.5">Evaluación por área con puntaje automático y generación de No Conformidades.</p>
           </div>
@@ -62,6 +77,29 @@
             <span>Nueva Auditoría 5S</span>
           </button>
         </div>
+
+        <search class="block bg-white rounded-xl border border-slate-200 p-3.5 mb-5 shadow-sm">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-center">
+            <div>
+              <label for="audFilterArea" class="visually-hidden">Filtrar por área</label>
+              <select id="audFilterArea" name="area" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-slate-50 text-slate-800 font-medium focus:bg-white focus:border-amber-600">
+                <option value="TODAS" ${this.filter.area === 'TODAS' ? 'selected' : ''}>Todas las Áreas</option>
+                ${AppState.areas.map(a => `<option value="${escapeHtml(a.id)}" ${this.filter.area === a.id ? 'selected' : ''}>${escapeHtml(a.nombre)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label for="audFilterEstado" class="visually-hidden">Filtrar por estado</label>
+              <select id="audFilterEstado" name="estado" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-slate-50 text-slate-800 font-medium focus:bg-white focus:border-amber-600">
+                <option value="TODOS" ${this.filter.estado === 'TODOS' ? 'selected' : ''}>Todos los Estados</option>
+                <option value="EN_CURSO" ${this.filter.estado === 'EN_CURSO' ? 'selected' : ''}>EN_CURSO</option>
+                <option value="FINALIZADA" ${this.filter.estado === 'FINALIZADA' ? 'selected' : ''}>FINALIZADA</option>
+              </select>
+            </div>
+            <div class="text-xs text-slate-600 sm:text-right">
+              Mostrando <span class="font-mono-code font-bold text-slate-900">${list.length}</span> de <span class="font-mono-code">${allList.length}</span> auditoría(s)
+            </div>
+          </div>
+        </search>
 
         ${list.length === 0 ? `
           <div class="bg-white rounded-xl border border-slate-200 p-10 text-center shadow-sm">
@@ -114,9 +152,14 @@
           </div>
         `}
       `;
+      const areaFilterEl = document.getElementById('audFilterArea');
+      const estFilterEl = document.getElementById('audFilterEstado');
+      if (areaFilterEl) areaFilterEl.addEventListener('change', (e) => { this.filter.area = e.target.value; this.renderList(container); });
+      if (estFilterEl) estFilterEl.addEventListener('change', (e) => { this.filter.estado = e.target.value; this.renderList(container); });
     },
 
     openCreateModal() {
+      const initialArea = AppState.areas.length > 0 ? AppState.areas[0].id : '';
       openAppDialog({
         title: 'Iniciar Auditoría 5S',
         bodyHtml: `
@@ -137,8 +180,7 @@
               <div>
                 <label for="audResp" class="block text-[11px] font-bold uppercase text-slate-700 mb-1">Responsable del Área</label>
                 <select id="audResp" name="responsable_area_id" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 text-slate-900">
-                  <option value="">-- Seleccionar --</option>
-                  ${AppState.usuarios.map(u => `<option value="${escapeHtml(u.id)}">${escapeHtml(u.nombre)}</option>`).join('')}
+                  ${this.renderAreaUserOptions(initialArea)}
                 </select>
               </div>
             </div>
@@ -149,6 +191,11 @@
           </form>
         `,
         onMount: (dlg) => {
+          const audAreaSel = dlg.querySelector('#audArea');
+          const audRespSel = dlg.querySelector('#audResp');
+          audAreaSel.addEventListener('change', () => {
+            audRespSel.innerHTML = this.renderAreaUserOptions(audAreaSel.value);
+          });
           dlg.querySelector('#audCancelBtn').addEventListener('click', closeModal);
           dlg.querySelector('#audCreateForm').addEventListener('submit', (e) => this.submitCreate(e));
         }

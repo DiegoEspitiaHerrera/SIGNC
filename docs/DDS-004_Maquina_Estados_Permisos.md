@@ -62,8 +62,10 @@ stateDiagram-v2
 | **Anular NC (con motivo)** | ✅ (cualquiera) | Solo las que él solicitó | Solo las que él solicitó | Solo las que él solicitó |
 | **Visibilidad jerárquica en cascada** | Todas las áreas y todos los cargos inferiores | Su área + sus `LIDER`es y `COLABORADOR`es | Sus propias NC + NC de `COLABORADOR`es de su misma `area_id` | Exclusivamente sus propias NC asignadas/solicitadas y actividades |
 
-### Tarjetas del Panel Principal por Rol
-- **Gerencia:** *Pendientes por Asignar*, *Pendientes por Revisar (Cierre)*, *Activas por Área*, *Pausadas / Vencidas*.
+### Tarjetas y Supervisión Jerárquica del Panel Principal por Rol
+- **Gerencia:**
+  - *Tarjetas exactas 1:1:* **Por Asignar** (`SOLICITUD` + `PENDIENTE`), **Por Revisar (Cierre)** (`REVISION` + `ACTIVA`), **Activas en Planta** (`ACTIVA`), **Pausadas** (`PAUSADA`).
+  - *Supervisión en cascada:* Acordeón interactivo **Área → Coordinador → Líderes → Colaboradores** en el Panel Principal y modo **Árbol por Área y Rol** en la bandeja de No Conformidades, más acciones de **Reasignación trazable**, **Corrección Inmediata** (`SNC_Correcciones`) y **Aprobación de Cierre**.
 - **Coordinador de Área:** *Por Aceptar (Entrantes)*, *Por Asignar en mi Área*, *Activas de mi Equipo*, *Mis Solicitadas*.
 - **Líder / Colaborador:** *Por Aceptar*, *Mis Activas en Desarrollo/Análisis*, *Solicitudes de Traslado*, *Mis Solicitadas*.
 

@@ -102,7 +102,12 @@ function apiGetBootstrap(token) {
     var procesos = repoGetByEmpresa(SHEETS.PROCESOS, empId).filter(function(p) { return p.activo !== false && String(p.activo).toUpperCase() !== 'FALSE'; });
     var catalogos = repoGetByEmpresa(SHEETS.CATALOGOS, empId, true).filter(function(c) { return c.activo !== false && String(c.activo).toUpperCase() !== 'FALSE'; });
     var usuarios = repoGetByEmpresa(SHEETS.USUARIOS, empId)
-      .filter(function(u) { return u.activo !== false && String(u.activo).toUpperCase() !== 'FALSE'; })
+      .filter(function(u) {
+        return u.activo !== false &&
+          String(u.activo).toUpperCase() !== 'FALSE' &&
+          u.rol !== ROLES.ADMIN_EMPRESA &&
+          u.rol !== ROLES.ADMIN;
+      })
       .map(function(u) {
         return { id: u.id, nombre: u.nombre, area_id: u.area_id, rol: u.rol };
       });

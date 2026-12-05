@@ -225,6 +225,35 @@
   progress.signc-progress.danger::-webkit-progress-value,
   progress.signc-progress.danger::-moz-progress-bar { background-color: #e11d48; }
 
+  /* Native <details> / <summary> accordion styling */
+  .signc-accordion summary {
+    list-style: none;
+    cursor: pointer;
+  }
+  .signc-accordion summary::-webkit-details-marker {
+    display: none;
+  }
+  .signc-accordion .signc-chevron {
+    transform: rotate(-90deg);
+  }
+  .signc-accordion details[open] > summary .signc-chevron {
+    transform: rotate(0deg);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .signc-accordion .signc-chevron {
+      transition: transform 0.2s ease;
+    }
+    .signc-accordion details::details-content {
+      interpolate-size: allow-keywords;
+      overflow: clip;
+      contain: layout;
+      transition: block-size 0.22s ease-in-out, content-visibility 0.22s ease-in-out allow-discrete;
+    }
+    .signc-accordion details:not([open])::details-content {
+      block-size: 0;
+    }
+  }
+
   @media (forced-colors: active) {
     .nav-btn[aria-current="page"],
     [role="tab"][aria-selected="true"] {
