@@ -176,22 +176,32 @@
 
   /**
    * Abre un diálogo modal nativo (<dialog>) accesible y con restauración de foco.
+   * Con locked = true no se puede cerrar con Escape, clic exterior ni botón ×
+   * (solo desde la propia lógica del formulario).
    */
-  function openAppDialog({ title, bodyHtml, onMount }) {
+  function openAppDialog({ title, bodyHtml, onMount, locked = false }) {
     const dialog = document.getElementById('modalRoot');
     if (!dialog) return;
     AppState.lastTriggerEl = document.activeElement;
+    if (locked) {
+      dialog.dataset.locked = 'true';
+      dialog.setAttribute('closedby', 'none');
+    } else {
+      delete dialog.dataset.locked;
+      dialog.setAttribute('closedby', 'any');
+    }
 
     dialog.innerHTML = `
       <div class="h-1 bg-amber-500 w-full"></div>
       <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between gap-3 border-b border-slate-800">
         <h1 id="modalTitle" class="font-bold text-base tracking-tight">${escapeHtml(title)}</h1>
-        <button type="button" data-dialog-close aria-label="Cerrar ventana" class="text-slate-300 hover:text-white hover:bg-slate-800 text-xl font-bold px-2.5 py-1 rounded-lg transition">×</button>
+        ${locked ? '' : '<button type="button" data-dialog-close aria-label="Cerrar ventana" class="text-slate-300 hover:text-white hover:bg-slate-800 text-xl font-bold px-2.5 py-1 rounded-lg transition">×</button>'}
       </div>
       <div id="modalBodySlot"></div>
     `;
     dialog.querySelector('#modalBodySlot').innerHTML = bodyHtml;
-    dialog.querySelector('[data-dialog-close]').addEventListener('click', closeModal);
+    const closeBtn = dialog.querySelector('[data-dialog-close]');
+    if (closeBtn) closeBtn.addEventListener('click', closeModal);
 
     if (typeof dialog.showModal === 'function') {
       if (!dialog.open) dialog.showModal();
@@ -214,6 +224,8 @@
       dialog.removeAttribute('open');
     }
     dialog.replaceChildren();
+    delete dialog.dataset.locked;
+    dialog.setAttribute('closedby', 'any');
     if (AppState.lastTriggerEl && typeof AppState.lastTriggerEl.focus === 'function') {
       AppState.lastTriggerEl.focus();
     }
@@ -229,9 +241,15 @@
         };
         let pressedOutside = false;
         dialog.addEventListener('pointerdown', (e) => { pressedOutside = outside(e); });
-        dialog.addEventListener('pointerup', (e) => { if (pressedOutside && outside(e)) closeModal(); });
+        dialog.addEventListener('pointerup', (e) => {
+          if (pressedOutside && outside(e) && dialog.dataset.locked !== 'true') closeModal();
+        });
       }
-      dialog.addEventListener('cancel', () => {
+      dialog.addEventListener('cancel', (e) => {
+        if (dialog.dataset.locked === 'true') {
+          e.preventDefault();
+          return;
+        }
         if (AppState.lastTriggerEl && typeof AppState.lastTriggerEl.focus === 'function') {
           setTimeout(() => AppState.lastTriggerEl.focus(), 0);
         }

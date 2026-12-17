@@ -44,6 +44,12 @@
       const res = await ApiClient.call('apiLogin', usuario, password);
       AppState.token = res.token;
       sessionStorage.setItem(TOKEN_KEY, res.token);
+      if (res.user && res.user.debe_cambiar_password) {
+        // Contraseña temporal: no se carga la app hasta que el usuario defina la suya.
+        AppState.user = res.user;
+        openChangePasswordModal({ forced: true, currentPassword: password });
+        return;
+      }
       await loadBootstrap();
     } catch (err) {
       errBox.textContent = err.message;
@@ -465,14 +471,19 @@
     `;
   }
 
-  function openChangePasswordModal() {
+  function openChangePasswordModal({ forced = false, currentPassword = '' } = {}) {
     if (!AppState.user) return;
     const usernameVal = AppState.user.usuario || '';
 
     openAppDialog({
-      title: 'Cambiar mi contraseña',
+      title: forced ? 'Define tu nueva contraseña' : 'Cambiar mi contraseña',
+      locked: forced,
       bodyHtml: `
         <form id="changeOwnPwdForm" class="p-6 space-y-4">
+          ${forced ? `
+          <div role="note" class="p-3 rounded-lg bg-amber-50 border border-amber-300 text-xs text-amber-950">
+            Ingresaste con una contraseña temporal. Para continuar debes reemplazarla por una contraseña personal que solo tú conozcas.
+          </div>` : ''}
           <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs">
             <div>
               <span class="text-slate-600 block">Cuenta autenticada</span>
@@ -511,7 +522,7 @@
           <div id="changePwdError" role="alert" class="hidden text-xs font-medium text-rose-900 bg-rose-50 border border-rose-300 rounded-lg p-3"></div>
 
           <div class="pt-3 border-t border-slate-200 flex items-center justify-end gap-2.5">
-            <button type="button" id="cancelChangePwdBtn" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-semibold transition">Cancelar</button>
+            <button type="button" id="cancelChangePwdBtn" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-semibold transition">${forced ? 'Cerrar sesión' : 'Cancelar'}</button>
             <button type="submit" id="saveChangePwdBtn" class="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition shadow-sm">Actualizar contraseña</button>
           </div>
         </form>
@@ -531,11 +542,18 @@
         bindToggle('#toggleCurPwdBtn', '#curPwdInput');
         bindToggle('#toggleNewPwdBtn', '#newPwdInput');
 
-        dialog.querySelector('#cancelChangePwdBtn').addEventListener('click', closeModal);
+        dialog.querySelector('#cancelChangePwdBtn').addEventListener('click', () => {
+          closeModal();
+          if (forced) handleLogout();
+        });
 
         const form = dialog.querySelector('#changeOwnPwdForm');
         const curInput = dialog.querySelector('#curPwdInput');
         const newInput = dialog.querySelector('#newPwdInput');
+        if (forced && currentPassword) {
+          curInput.value = currentPassword;
+          newInput.focus();
+        }
         const errBox = dialog.querySelector('#changePwdError');
         const saveBtn = dialog.querySelector('#saveChangePwdBtn');
 
@@ -574,6 +592,11 @@
             await ApiClient.call('apiChangeOwnPassword', AppState.token, curPwd, newPwd);
             closeModal();
             showToast('Contraseña actualizada correctamente.', 'success');
+            if (forced) {
+              AppState.user.debe_cambiar_password = false;
+              document.getElementById('loginPassword').value = '';
+              await loadBootstrap();
+            }
           } catch (err) {
             errBox.textContent = err.message;
             errBox.classList.remove('hidden');
@@ -610,7 +633,7 @@
       btn.addEventListener('click', handleLogout);
     });
     document.querySelectorAll('[data-action="change-password"]').forEach(btn => {
-      btn.addEventListener('click', openChangePasswordModal);
+      btn.addEventListener('click', () => openChangePasswordModal());
     });
 
     if (AppState.token) {
