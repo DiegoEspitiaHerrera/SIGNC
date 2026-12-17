@@ -56,36 +56,190 @@ function assertOperationalUserInEmpresa_(empresaId, userId, label) {
   return found;
 }
 /**
- * Determina si un usuario puede ver un hallazgo según su rol y área.
+ * Retorna el arreglo de IDs de área visibles a partir de un área raíz (incluyendo descendientes vía area_padre_id).
+ * @param {string} empresaId
+ * @param {string} rootAreaId
+ * @return {Array<string>}
+ */
+function getDescendantAreaIds_(empresaId, rootAreaId) {
+  if (!rootAreaId) return [];
+  var areas = repoGetByEmpresa(SHEETS.AREAS, empresaId);
+  var childrenByParent = {};
+  areas.forEach(function(a) {
+    var p = a.area_padre_id || '';
+    if (!childrenByParent[p]) childrenByParent[p] = [];
+    childrenByParent[p].push(a.id);
+  });
+  var result = [];
+  var visited = {};
+  var queue = [rootAreaId];
+  while (queue.length > 0) {
+    var curr = queue.shift();
+    if (!curr || visited[curr]) continue;
+    visited[curr] = true;
+    result.push(curr);
+    var kids = childrenByParent[curr] || [];
+    for (var i = 0; i < kids.length; i++) {
+      queue.push(kids[i]);
+    }
+  }
+  return result;
+}
+
+/**
+ * Calcula el alcance jerárquico completo del usuario a partir de ORG_Cargos (cargo_padre_id)
+ * y, como respaldo, la jerarquía de ARE_Areas (area_padre_id).
+ * @param {Object} user
+ * @return {{isTopHead: boolean, allowedAreaMap: Object, allowedUserMap: Object, allowedCargoMap: Object}}
+ */
+function getUserHierarchyScope_(user) {
+  ensureOrgCargosSchema_();
+  var empId = user.empresa_id;
+  var cargos = repoGetByEmpresa(SHEETS.CARGOS, empId).filter(function(c) {
+    return c.activo !== false && String(c.activo).toUpperCase() !== 'FALSE';
+  });
+  var areas = repoGetByEmpresa(SHEETS.AREAS, empId);
+  var users = repoGetByEmpresa(SHEETS.USUARIOS, empId);
+
+  var allowedAreaMap = {};
+  var allowedUserMap = {};
+  var allowedCargoMap = {};
+  allowedUserMap[user.id] = true;
+
+  var cargoById = {};
+  var childCargosByParent = {};
+  cargos.forEach(function(c) {
+    cargoById[c.id] = c;
+    var p = c.cargo_padre_id || '';
+    if (!childCargosByParent[p]) childCargosByParent[p] = [];
+    childCargosByParent[p].push(c);
+  });
+
+  var userCargo = user.cargo_id ? cargoById[user.cargo_id] : null;
+  var isTopHead = user.rol === ROLES.GERENCIA && (
+    (userCargo && !userCargo.cargo_padre_id) ||
+    (!userCargo && !user.area_id)
+  );
+
+  if (isTopHead) {
+    areas.forEach(function(a) { allowedAreaMap[a.id] = true; });
+    cargos.forEach(function(c) { allowedCargoMap[c.id] = true; });
+    users.forEach(function(u) { allowedUserMap[u.id] = true; });
+    return {
+      isTopHead: true,
+      allowedAreaMap: allowedAreaMap,
+      allowedUserMap: allowedUserMap,
+      allowedCargoMap: allowedCargoMap
+    };
+  }
+
+  // 1. Recorrer sub-árbol de cargos debajo del cargo del usuario
+  if (userCargo) {
+    var cQueue = [userCargo.id];
+    var cVisited = {};
+    while (cQueue.length > 0) {
+      var cid = cQueue.shift();
+      if (!cid || cVisited[cid]) continue;
+      cVisited[cid] = true;
+      allowedCargoMap[cid] = true;
+      var cObj = cargoById[cid];
+      if (cObj && cObj.area_id) {
+        allowedAreaMap[cObj.area_id] = true;
+      }
+      var cKids = childCargosByParent[cid] || [];
+      for (var i = 0; i < cKids.length; i++) {
+        cQueue.push(cKids[i].id);
+      }
+    }
+    users.forEach(function(u) {
+      if (u.cargo_id && allowedCargoMap[u.cargo_id]) {
+        allowedUserMap[u.id] = true;
+      }
+    });
+  }
+
+  // 2. Incorporar área propia y sub-áreas por area_padre_id (si aplica para Gerencia/Coordinador)
+  var seedAreas = Object.keys(allowedAreaMap);
+  if (user.area_id && !allowedAreaMap[user.area_id]) {
+    seedAreas.push(user.area_id);
+  }
+  if (user.rol === ROLES.GERENCIA || user.rol === ROLES.COORDINADOR) {
+    seedAreas.forEach(function(aId) {
+      getDescendantAreaIds_(empId, aId).forEach(function(descId) {
+        allowedAreaMap[descId] = true;
+      });
+    });
+    if (!userCargo) {
+      users.forEach(function(u) {
+        if (u.area_id && allowedAreaMap[u.area_id]) {
+          allowedUserMap[u.id] = true;
+        }
+      });
+    }
+  } else if (user.area_id) {
+    allowedAreaMap[user.area_id] = true;
+  }
+
+  return {
+    isTopHead: false,
+    allowedAreaMap: allowedAreaMap,
+    allowedUserMap: allowedUserMap,
+    allowedCargoMap: allowedCargoMap
+  };
+}
+
+/**
+ * Retorna un mapa { areaId: true } con las áreas que el usuario puede supervisar según el organigrama,
+ * o null si es cabeza global de la empresa.
+ * @param {Object} user
+ * @return {Object|null}
+ */
+function getUserAllowedAreaMap_(user) {
+  var scope = getUserHierarchyScope_(user);
+  return scope.isTopHead ? null : scope.allowedAreaMap;
+}
+
+/**
+ * Determina si un usuario puede ver un hallazgo según su rol y el organigrama de cargos/áreas.
  * @param {Object} user
  * @param {Object} h
+ * @param {Object=} optScope
  * @return {boolean}
  */
-function canUserViewHallazgo_(user, h) {
-  if (user.rol === ROLES.GERENCIA) return true;
-  if (user.rol === ROLES.COORDINADOR) {
-    return h.area_asignada_id === user.area_id ||
-           h.area_identifica_id === user.area_id ||
-           h.solicitante_id === user.id;
+function canUserViewHallazgo_(user, h, optScope) {
+  var scope = optScope || getUserHierarchyScope_(user);
+  if (scope.isTopHead) return true;
+
+  if (user.rol === ROLES.GERENCIA || user.rol === ROLES.COORDINADOR) {
+    if (h.responsable_actual_id && scope.allowedUserMap[h.responsable_actual_id]) return true;
+    return Boolean(scope.allowedAreaMap[h.area_asignada_id]) ||
+      (!h.area_asignada_id && Boolean(scope.allowedAreaMap[h.area_identifica_id]));
+  }
+  if (user.rol === ROLES.LIDER) {
+    return h.responsable_actual_id === user.id ||
+      h.solicitante_id === user.id ||
+      (Boolean(h.responsable_actual_id) && Boolean(scope.allowedUserMap[h.responsable_actual_id]));
   }
   return h.responsable_actual_id === user.id || h.solicitante_id === user.id;
 }
 
 /**
- * Verifica si un coordinador pertenece al área del hallazgo.
+ * Verifica si un coordinador tiene autoridad sobre el área o responsable del hallazgo.
  */
-function isCoordOfHallazgo_(user, h) {
-  return user.rol === ROLES.COORDINADOR &&
-    Boolean(user.area_id) &&
-    (h.area_asignada_id === user.area_id || h.area_identifica_id === user.area_id);
+function isCoordOfHallazgo_(user, h, optScope) {
+  if (user.rol !== ROLES.COORDINADOR) return false;
+  var scope = optScope || getUserHierarchyScope_(user);
+  if (h.responsable_actual_id && scope.allowedUserMap[h.responsable_actual_id]) return true;
+  return Boolean(scope.allowedAreaMap[h.area_asignada_id]) ||
+    (!h.area_asignada_id && Boolean(scope.allowedAreaMap[h.area_identifica_id]));
 }
 
 /**
  * Verifica si el usuario puede ejecutar trabajo operativo (Desarrollo/Análisis) sobre el hallazgo.
  */
 function canOperateHallazgo_(user, h) {
-  if (user.rol === ROLES.GERENCIA) return true;
-  if (user.rol === ROLES.COORDINADOR && user.area_id && h.area_asignada_id === user.area_id) return true;
+  if (user.rol === ROLES.GERENCIA) return canUserViewHallazgo_(user, h);
+  if (user.rol === ROLES.COORDINADOR) return isCoordOfHallazgo_(user, h);
   return Boolean(h.responsable_actual_id) && h.responsable_actual_id === user.id;
 }
 
@@ -95,8 +249,9 @@ function canOperateHallazgo_(user, h) {
  * @return {Object}
  */
 function sncGetDashboardData(user) {
+  var scope = getUserHierarchyScope_(user);
   var all = repoGetByEmpresa(SHEETS.SNC_HALLAZGOS, user.empresa_id);
-  var visible = all.filter(function(h) { return canUserViewHallazgo_(user, h); });
+  var visible = all.filter(function(h) { return canUserViewHallazgo_(user, h, scope); });
 
   visible.sort(function(a, b) {
     return String(b.consecutivo || '').localeCompare(String(a.consecutivo || ''));
@@ -113,10 +268,31 @@ function sncGetDashboardData(user) {
     cerradas: 0
   };
 
+  var allAsig = repoGetAll(SHEETS.SNC_ASIGNACIONES);
+  var trasladosMap = {};
+  allAsig.forEach(function(a) {
+    var aceptada = a.aceptada === true || String(a.aceptada).toUpperCase() === 'TRUE';
+    if (a.tipo === 'SOLICITUD_TRASLADO' && !aceptada) {
+      trasladosMap[a.hallazgo_id] = a;
+    }
+  });
+
+  var trasladosPendientes = [];
   visible.forEach(function(h) {
     if (h.solicitante_id === user.id) counts.misSolicitadas++;
     if (h.estado_actual === ESTADOS.CERRADA) { counts.cerradas++; return; }
     if (h.estado_actual === ESTADOS.ANULADA) return;
+    if (trasladosMap[h.id]) {
+      trasladosPendientes.push({
+        hallazgo_id: h.id,
+        consecutivo: h.consecutivo,
+        resumen_solicitud: h.resumen_solicitud,
+        area_origen_id: h.area_asignada_id,
+        area_destino_id: trasladosMap[h.id].a_area_id,
+        motivo: trasladosMap[h.id].motivo,
+        de_usuario_id: trasladosMap[h.id].de_usuario_id
+      });
+    }
     if (h.estado_actual === ESTADOS.PAUSADA) counts.pausadas++;
     if (h.fase_actual === FASES.SOLICITUD && h.estado_actual === ESTADOS.PENDIENTE) counts.porAsignar++;
     if (h.fase_actual === FASES.ASIGNACION && h.estado_actual === ESTADOS.PENDIENTE) counts.porAceptar++;
@@ -129,7 +305,7 @@ function sncGetDashboardData(user) {
     }
   });
 
-  return { counts: counts, hallazgos: visible };
+  return { counts: counts, hallazgos: visible, trasladosPendientes: trasladosPendientes };
 }
 
 /**
@@ -390,8 +566,9 @@ function sncExecuteAction(user, payload) {
       });
     } else if (action === 'ACEPTAR') {
       if (h.fase_actual !== FASES.ASIGNACION) throw new Error('Solo se aceptan hallazgos en fase de Asignación.');
+      var coordAreaMap = user.rol === ROLES.COORDINADOR ? getUserAllowedAreaMap_(user) : null;
       var canAccept = user.rol === ROLES.GERENCIA ||
-        (user.rol === ROLES.COORDINADOR && user.area_id === h.area_asignada_id) ||
+        (user.rol === ROLES.COORDINADOR && coordAreaMap && Boolean(coordAreaMap[h.area_asignada_id])) ||
         (h.responsable_actual_id && h.responsable_actual_id === user.id) ||
         (!h.responsable_actual_id && user.area_id === h.area_asignada_id);
       if (!canAccept) throw new Error('No estás autorizado para aceptar esta asignación.');
@@ -416,6 +593,76 @@ function sncExecuteAction(user, payload) {
           aceptada: true,
           fecha_aceptacion: now
         }, null, true);
+      }
+    } else if (action === 'SOLICITAR_TRASLADO') {
+      if ([FASES.ASIGNACION, FASES.DESARROLLO, FASES.ANALISIS].indexOf(h.fase_actual) === -1) {
+        throw new Error('Solo se puede solicitar traslado en fases de Asignación, Desarrollo o Análisis.');
+      }
+      if (!canOperateHallazgo_(user, h) && !isCoordOfHallazgo_(user, h)) {
+        throw new Error('No tienes permisos para solicitar traslado de este expediente.');
+      }
+      if (!payload.area_destino_id) throw new Error('Selecciona el área destino para el traslado.');
+      if (!motivo) throw new Error('Indica el motivo del traslado.');
+      assertAreaInEmpresa_(user.empresa_id, payload.area_destino_id, 'Área destino');
+      if (payload.responsable_destino_id) {
+        assertOperationalUserInEmpresa_(user.empresa_id, payload.responsable_destino_id, 'Responsable sugerido');
+      }
+
+      repoInsert(SHEETS.SNC_ASIGNACIONES, {
+        id: generateId('ASG'),
+        hallazgo_id: h.id,
+        de_usuario_id: user.id,
+        a_area_id: payload.area_destino_id,
+        a_usuario_id: payload.responsable_destino_id || '',
+        fase: h.fase_actual,
+        tipo: 'SOLICITUD_TRASLADO',
+        motivo: motivo,
+        aceptada: false,
+        fecha_asignacion: now,
+        fecha_aceptacion: ''
+      });
+      evento = 'SOLICITUD_TRASLADO';
+    } else if (action === 'RESOLVER_TRASLADO') {
+      if (user.rol !== ROLES.GERENCIA && !isCoordOfHallazgo_(user, h)) {
+        throw new Error('Solo Gerencia o el Coordinador del área pueden resolver solicitudes de traslado.');
+      }
+      var pendingTransfers = repoGetAll(SHEETS.SNC_ASIGNACIONES).filter(function(a) {
+        return a.hallazgo_id === h.id &&
+          a.tipo === 'SOLICITUD_TRASLADO' &&
+          (a.aceptada === false || String(a.aceptada).toUpperCase() === 'FALSE');
+      });
+      if (pendingTransfers.length === 0) {
+        throw new Error('No hay solicitudes de traslado pendientes en este expediente.');
+      }
+      var reqTransfer = pendingTransfers[pendingTransfers.length - 1];
+      var decision = String(payload.decision || '').toUpperCase();
+      if (decision !== 'APROBAR' && decision !== 'RECHAZAR') {
+        throw new Error('Decisión de traslado inválida.');
+      }
+      if (decision === 'RECHAZAR' && !motivo) {
+        throw new Error('Indica el motivo de rechazo del traslado.');
+      }
+
+      if (decision === 'APROBAR') {
+        var nextResp = payload.responsable_actual_id !== undefined ? payload.responsable_actual_id : (reqTransfer.a_usuario_id || '');
+        if (nextResp) assertOperationalUserInEmpresa_(user.empresa_id, nextResp, 'Responsable destino');
+        patch.area_asignada_id = reqTransfer.a_area_id;
+        patch.responsable_actual_id = nextResp;
+        patch.fase_actual = FASES.ASIGNACION;
+        patch.estado_actual = ESTADOS.PENDIENTE;
+        repoUpdateById(SHEETS.SNC_ASIGNACIONES, reqTransfer.id, {
+          aceptada: true,
+          fecha_aceptacion: now
+        }, null, true);
+        evento = 'TRASLADO_APROBADO';
+        motivo = motivo || reqTransfer.motivo;
+      } else {
+        repoUpdateById(SHEETS.SNC_ASIGNACIONES, reqTransfer.id, {
+          tipo: 'TRASLADO_RECHAZADO',
+          aceptada: true,
+          fecha_aceptacion: now
+        }, null, true);
+        evento = 'TRASLADO_RECHAZADO';
       }
     } else if (action === 'AGREGAR_CORRECCION') {
       if (h.fase_actual !== FASES.DESARROLLO || h.estado_actual !== ESTADOS.ACTIVA) {

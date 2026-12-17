@@ -98,8 +98,10 @@ function apiGetBootstrap(token) {
       });
     }
 
+    ensureOrgCargosSchema_();
     var areas = repoGetByEmpresa(SHEETS.AREAS, empId).filter(function(a) { return a.activa !== false && String(a.activa).toUpperCase() !== 'FALSE'; });
     var procesos = repoGetByEmpresa(SHEETS.PROCESOS, empId).filter(function(p) { return p.activo !== false && String(p.activo).toUpperCase() !== 'FALSE'; });
+    var cargos = repoGetByEmpresa(SHEETS.CARGOS, empId).filter(function(c) { return c.activo !== false && String(c.activo).toUpperCase() !== 'FALSE'; });
     var catalogos = repoGetByEmpresa(SHEETS.CATALOGOS, empId, true).filter(function(c) { return c.activo !== false && String(c.activo).toUpperCase() !== 'FALSE'; });
     var usuarios = repoGetByEmpresa(SHEETS.USUARIOS, empId)
       .filter(function(u) {
@@ -109,7 +111,7 @@ function apiGetBootstrap(token) {
           u.rol !== ROLES.ADMIN;
       })
       .map(function(u) {
-        return { id: u.id, nombre: u.nombre, area_id: u.area_id, rol: u.rol };
+        return { id: u.id, nombre: u.nombre, area_id: u.area_id, cargo_id: u.cargo_id || '', rol: u.rol };
       });
 
     return okResponse({
@@ -117,6 +119,7 @@ function apiGetBootstrap(token) {
       empresa: empresas[0] || { id: empId, nombre: 'Empresa' },
       areas: areas,
       procesos: procesos,
+      cargos: cargos,
       catalogos: catalogos,
       usuarios: usuarios
     });
@@ -276,6 +279,18 @@ function apiCompanyAdminSaveArea(token, payload) {
   try {
     var user = requireTenantSession(token, [ROLES.ADMIN_EMPRESA]);
     return okResponse(companyAdminSaveArea(user, payload));
+  } catch (err) {
+    return errorResponse(err);
+  }
+}
+
+/**
+ * Endpoint RPC: Guardar Cargo en Organigrama de la empresa (solo ADMIN_EMPRESA).
+ */
+function apiCompanyAdminSaveCargo(token, payload) {
+  try {
+    var user = requireTenantSession(token, [ROLES.ADMIN_EMPRESA]);
+    return okResponse(companyAdminSaveCargo(user, payload));
   } catch (err) {
     return errorResponse(err);
   }

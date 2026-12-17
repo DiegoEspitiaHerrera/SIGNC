@@ -121,6 +121,7 @@ function authLogin(usuario, password) {
     id: found.id,
     empresa_id: found.empresa_id,
     area_id: found.area_id,
+    cargo_id: found.cargo_id || '',
     nombre: found.nombre,
     usuario: found.usuario,
     rol: found.rol,

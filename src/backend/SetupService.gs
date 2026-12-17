@@ -5,9 +5,10 @@
 
 var SHEET_SCHEMAS = {
   EMP_Empresas: ['id', 'nombre', 'nit', 'activa', 'creado_en'],
-  ARE_Areas: ['id', 'empresa_id', 'nombre', 'requiere_datos_tecnicos', 'activa'],
+  ARE_Areas: ['id', 'empresa_id', 'nombre', 'area_padre_id', 'requiere_datos_tecnicos', 'activa'],
   PRO_Procesos: ['id', 'empresa_id', 'area_id', 'nombre', 'activo'],
-  USR_Usuarios: ['id', 'empresa_id', 'area_id', 'nombre', 'usuario', 'password_hash', 'rol', 'activo'],
+  ORG_Cargos: ['id', 'empresa_id', 'area_id', 'rol', 'nombre', 'cargo_padre_id', 'activo'],
+  USR_Usuarios: ['id', 'empresa_id', 'area_id', 'cargo_id', 'nombre', 'usuario', 'password_hash', 'rol', 'activo'],
   CFG_Catalogos: ['id', 'empresa_id', 'modulo', 'grupo', 'valor', 'activo'],
   EVI_Evidencias: ['id', 'empresa_id', 'modulo', 'entidad_tipo', 'entidad_id', 'nombre_archivo', 'drive_file_id', 'url', 'subido_por_id', 'creado_en'],
   HIS_Historial: ['id', 'empresa_id', 'modulo', 'entidad_id', 'evento', 'fase_anterior', 'fase_nueva', 'estado_anterior', 'estado_nuevo', 'usuario_id', 'motivo', 'creado_en'],
@@ -67,6 +68,10 @@ function setupInicial() {
       sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
       sheet.getRange(1, 1, 1, headers.length).setFontWeight('bold');
       sheet.setFrozenRows(1);
+    } else {
+      for (var hIdx = 0; hIdx < headers.length; hIdx++) {
+        ensureSheetColumn_(name, headers[hIdx]);
+      }
     }
   }
 
@@ -78,6 +83,7 @@ function setupInicial() {
   seedInitialData_();
   ensureGlobalAdmin_();
   ensureCompanyAdminSeed_();
+  ensureOrgCargosSeed_();
 
   return {
     spreadsheetId: ssId,
@@ -101,11 +107,60 @@ function ensureCompanyAdminSeed_() {
     id: 'USR-ADM-EMP01',
     empresa_id: empId,
     area_id: '',
+    cargo_id: '',
     nombre: 'Administrador Empresa',
     usuario: 'admin.empresa',
     password_hash: hashPassword('Signc2026*'),
     rol: ROLES.ADMIN_EMPRESA,
     activo: true
+  });
+}
+
+/**
+ * Garantiza de forma idempotente un organigrama inicial de cargos (ORG_Cargos) para EMP-01.
+ */
+function ensureOrgCargosSeed_() {
+  var empresas = repoGetAll(SHEETS.EMPRESAS);
+  if (empresas.length === 0) return;
+  var empId = empresas[0].id;
+  var existingCargos = repoGetByEmpresa(SHEETS.CARGOS, empId);
+  if (existingCargos.length > 0) return;
+
+  var areas = repoGetByEmpresa(SHEETS.AREAS, empId);
+  var areaGer = areas.filter(function(a) { return String(a.nombre).toLowerCase().indexOf('gerencia') !== -1; })[0];
+  if (!areaGer) {
+    areaGer = {
+      id: 'ARE-GER',
+      empresa_id: empId,
+      nombre: 'Gerencia',
+      area_padre_id: '',
+      requiere_datos_tecnicos: false,
+      activa: true
+    };
+    repoInsert(SHEETS.AREAS, areaGer);
+  }
+
+  var cargos = [
+    { id: 'CRG-GER-GEN', empresa_id: empId, area_id: areaGer.id, rol: ROLES.GERENCIA, nombre: 'Gerencia General', cargo_padre_id: '', activo: true },
+    { id: 'CRG-COORD-PROD', empresa_id: empId, area_id: 'ARE-PROD', rol: ROLES.COORDINADOR, nombre: 'Coordinador de Producción', cargo_padre_id: 'CRG-GER-GEN', activo: true },
+    { id: 'CRG-COORD-CAL', empresa_id: empId, area_id: 'ARE-CAL', rol: ROLES.COORDINADOR, nombre: 'Coordinador de Calidad', cargo_padre_id: 'CRG-GER-GEN', activo: true },
+    { id: 'CRG-LID-PROD', empresa_id: empId, area_id: 'ARE-PROD', rol: ROLES.LIDER, nombre: 'Líder de Planta', cargo_padre_id: 'CRG-COORD-PROD', activo: true }
+  ];
+  cargos.forEach(function(c) { repoInsert(SHEETS.CARGOS, c); });
+
+  var users = repoGetByEmpresa(SHEETS.USUARIOS, empId);
+  users.forEach(function(u) {
+    if (u.cargo_id) return;
+    var cid = '';
+    if (u.rol === ROLES.GERENCIA) cid = 'CRG-GER-GEN';
+    else if (u.rol === ROLES.COORDINADOR && u.area_id === 'ARE-PROD') cid = 'CRG-COORD-PROD';
+    else if (u.rol === ROLES.COORDINADOR && u.area_id === 'ARE-CAL') cid = 'CRG-COORD-CAL';
+    else if (u.rol === ROLES.LIDER && u.area_id === 'ARE-PROD') cid = 'CRG-LID-PROD';
+    if (cid) {
+      var patch = { cargo_id: cid };
+      if (u.rol === ROLES.GERENCIA) patch.area_id = areaGer.id;
+      repoUpdateById(SHEETS.USUARIOS, u.id, patch, empId);
+    }
   });
 }
 
@@ -159,10 +214,10 @@ function seedInitialData_() {
   });
 
   var areas = [
-    { id: 'ARE-PROD', empresa_id: empId, nombre: 'Producción', requiere_datos_tecnicos: true, activa: true },
-    { id: 'ARE-COM', empresa_id: empId, nombre: 'Comercial', requiere_datos_tecnicos: false, activa: true },
-    { id: 'ARE-DIS', empresa_id: empId, nombre: 'Diseño', requiere_datos_tecnicos: false, activa: true },
-    { id: 'ARE-CAL', empresa_id: empId, nombre: 'Calidad', requiere_datos_tecnicos: false, activa: true }
+    { id: 'ARE-PROD', empresa_id: empId, nombre: 'Producción', area_padre_id: '', requiere_datos_tecnicos: true, activa: true },
+    { id: 'ARE-COM', empresa_id: empId, nombre: 'Comercial', area_padre_id: '', requiere_datos_tecnicos: false, activa: true },
+    { id: 'ARE-DIS', empresa_id: empId, nombre: 'Diseño', area_padre_id: '', requiere_datos_tecnicos: false, activa: true },
+    { id: 'ARE-CAL', empresa_id: empId, nombre: 'Calidad', area_padre_id: '', requiere_datos_tecnicos: false, activa: true }
   ];
   areas.forEach(function(a) { repoInsert(SHEETS.AREAS, a); });
 

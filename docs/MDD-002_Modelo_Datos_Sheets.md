@@ -59,6 +59,7 @@ erDiagram
 | `id` | Texto (ARE-01) | Identificador único |
 | `empresa_id` | FK → `EMP_Empresas.id` | Empresa propietaria |
 | `nombre` | Texto | Ej. Producción, Comercial, Diseño, Calidad |
+| `area_padre_id` | FK opcional → `ARE_Areas.id` | Área o Gerencia superior de la que depende (permite organigrama jerárquico en cascada) |
 | `requiere_datos_tecnicos` | Booleano | `TRUE` para Producción (habilita calibre, peso, máquina, etc.) |
 | `activa` | Booleano | `TRUE` / `FALSE` |
 
@@ -71,12 +72,24 @@ erDiagram
 | `nombre` | Texto | Ej. Corte, Doblez, Soldadura, Cotización |
 | `activo` | Booleano | `TRUE` / `FALSE` |
 
+### `ORG_Cargos` (Organigrama jerárquico universal)
+| Columna | Tipo | Descripción |
+| :--- | :--- | :--- |
+| `id` | Texto (CRG-01) | Identificador único del cargo |
+| `empresa_id` | FK → `EMP_Empresas.id` | Empresa propietaria |
+| `area_id` | FK → `ARE_Areas.id` | Área funcional del cargo |
+| `rol` | Enum | `GERENCIA` \| `COORDINADOR` \| `LIDER` \| `COLABORADOR` |
+| `nombre` | Texto | Nombre del cargo (ej. *Gerencia de Ventas y Operaciones*, *Coordinador de Producción*, *Líder de Chapa*, *Operario*) |
+| `cargo_padre_id` | FK opcional → `ORG_Cargos.id` | Cargo superior del que depende (vacío solo para cabeza principal de `GERENCIA`) |
+| `activo` | Booleano | `TRUE` / `FALSE` |
+
 ### `USR_Usuarios` (Login propio)
 | Columna | Tipo | Descripción |
 | :--- | :--- | :--- |
 | `id` | Texto (USR-01) | Identificador único |
 | `empresa_id` | FK → `EMP_Empresas.id` | Empresa asignada (o `GLOBAL` para `ADMIN` global) |
-| `area_id` | FK → `ARE_Areas.id` | Área principal (vacío para `ADMIN` global / `GERENCIA`) |
+| `area_id` | FK → `ARE_Areas.id` | Área principal (sincronizada desde `cargo_id` cuando aplica) |
+| `cargo_id` | FK opcional → `ORG_Cargos.id` | Cargo ocupado en el organigrama jerárquico |
 | `nombre` | Texto | Nombre completo |
 | `usuario` | Texto | Usuario único de acceso (o correo) |
 | `password_hash` | Texto | Hash SHA-256 + salt (nunca texto plano) |

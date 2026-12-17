@@ -7,6 +7,7 @@
     empresa: null,
     areas: [],
     procesos: [],
+    cargos: [],
     catalogos: [],
     usuarios: [],
     currentView: 'dashboard',
@@ -44,6 +45,91 @@
   function getAreaName(id) {
     const a = AppState.areas.find(x => x.id === id);
     return a ? a.nombre : '—';
+  }
+
+  function getOrderedAreasHierarchy(areasList, rootAreaId) {
+    const list = Array.isArray(areasList) ? areasList : [];
+    const byId = {};
+    list.forEach(a => { byId[a.id] = a; });
+
+    const childrenByParent = {};
+    list.forEach(a => {
+      const p = (a.area_padre_id && byId[a.area_padre_id]) ? a.area_padre_id : '';
+      if (!childrenByParent[p]) childrenByParent[p] = [];
+      childrenByParent[p].push(a);
+    });
+
+    const out = [];
+    const visited = {};
+    const walk = (area, depth) => {
+      if (!area || visited[area.id]) return;
+      visited[area.id] = true;
+      out.push({ area: area, depth: depth });
+      (childrenByParent[area.id] || []).forEach(child => walk(child, depth + 1));
+    };
+
+    if (rootAreaId) {
+      if (byId[rootAreaId]) walk(byId[rootAreaId], 0);
+    } else {
+      (childrenByParent[''] || []).forEach(root => walk(root, 0));
+      list.forEach(a => { if (!visited[a.id]) walk(a, 0); });
+    }
+    return out;
+  }
+
+  function getOrderedCargosHierarchy(cargosList, rootCargoId) {
+    const list = Array.isArray(cargosList) ? cargosList : [];
+    const byId = {};
+    list.forEach(c => { byId[c.id] = c; });
+
+    const childrenByParent = {};
+    list.forEach(c => {
+      const p = (c.cargo_padre_id && byId[c.cargo_padre_id]) ? c.cargo_padre_id : '';
+      if (!childrenByParent[p]) childrenByParent[p] = [];
+      childrenByParent[p].push(c);
+    });
+
+    const out = [];
+    const visited = {};
+    const walk = (cargo, depth) => {
+      if (!cargo || visited[cargo.id]) return;
+      visited[cargo.id] = true;
+      out.push({ cargo: cargo, depth: depth });
+      (childrenByParent[cargo.id] || []).forEach(child => walk(child, depth + 1));
+    };
+
+    if (rootCargoId) {
+      if (byId[rootCargoId]) walk(byId[rootCargoId], 0);
+    } else {
+      (childrenByParent[''] || []).forEach(root => walk(root, 0));
+      list.forEach(c => { if (!visited[c.id]) walk(c, 0); });
+    }
+    return out;
+  }
+
+  function getAllowedAreasForUser() {
+    if (!AppState.user) return [];
+    const cargos = AppState.cargos || [];
+    const userCargo = AppState.user.cargo_id ? cargos.find(c => c.id === AppState.user.cargo_id) : null;
+    if (AppState.user.rol === 'GERENCIA' && ((userCargo && !userCargo.cargo_padre_id) || (!userCargo && !AppState.user.area_id))) {
+      return AppState.areas;
+    }
+
+    const areaIds = new Set();
+    if (userCargo) {
+      getOrderedCargosHierarchy(cargos, userCargo.id).forEach(({ cargo }) => {
+        if (cargo.area_id) areaIds.add(cargo.area_id);
+      });
+    }
+    if (AppState.user.area_id) {
+      areaIds.add(AppState.user.area_id);
+    }
+    if (AppState.user.rol === 'GERENCIA' || AppState.user.rol === 'COORDINADOR') {
+      Array.from(areaIds).forEach(aId => {
+        getOrderedAreasHierarchy(AppState.areas, aId).forEach(({ area }) => areaIds.add(area.id));
+      });
+    }
+    return AppState.areas.filter(a => areaIds.has(a.id));
   }
 
   function getUserName(id) {

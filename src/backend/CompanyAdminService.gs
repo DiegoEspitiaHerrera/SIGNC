@@ -12,6 +12,7 @@ var ALLOWED_CATALOG_GROUPS = ['ORIGEN', 'FUENTE_DETECCION', 'METODO_ANALISIS', '
  * @return {Object}
  */
 function companyAdminGetOverview(user) {
+  ensureOrgCargosSchema_();
   var empId = user.empresa_id;
   var empresa = repoGetAll(SHEETS.EMPRESAS).filter(function(e) { return e.id === empId; })[0];
   if (!empresa) {
@@ -20,6 +21,7 @@ function companyAdminGetOverview(user) {
 
   var areas = repoGetByEmpresa(SHEETS.AREAS, empId);
   var procesos = repoGetByEmpresa(SHEETS.PROCESOS, empId);
+  var cargos = repoGetByEmpresa(SHEETS.CARGOS, empId);
   var usuarios = repoGetByEmpresa(SHEETS.USUARIOS, empId)
     .filter(function(u) { return u.rol !== ROLES.ADMIN; })
     .map(function(u) {
@@ -27,6 +29,7 @@ function companyAdminGetOverview(user) {
         id: u.id,
         empresa_id: u.empresa_id,
         area_id: u.area_id,
+        cargo_id: u.cargo_id || '',
         nombre: u.nombre,
         usuario: u.usuario,
         rol: u.rol,
@@ -47,11 +50,38 @@ function companyAdminGetOverview(user) {
     empresa: empresa,
     areas: areas,
     procesos: procesos,
+    cargos: cargos,
     usuarios: usuarios,
     catalogos: catalogos,
     plantillas: plantillas,
     criterios: criterios
   };
+}
+
+/**
+ * Valida que area_padre_id pertenezca a la empresa y no forme ciclos en la jerarquía de áreas.
+ */
+function validateAreaParent_(empresaId, areaId, parentId) {
+  if (!parentId) return '';
+  if (areaId && parentId === areaId) {
+    throw new Error('Un área no puede depender de sí misma.');
+  }
+  var areas = repoGetByEmpresa(SHEETS.AREAS, empresaId);
+  var byId = {};
+  areas.forEach(function(a) { byId[a.id] = a; });
+  if (!byId[parentId]) {
+    throw new Error('El área padre seleccionada no pertenece a tu empresa.');
+  }
+  var curr = parentId;
+  var steps = 0;
+  while (curr && steps < 50) {
+    if (areaId && curr === areaId) {
+      throw new Error('La dependencia seleccionada genera un ciclo jerárquico.');
+    }
+    curr = byId[curr] ? (byId[curr].area_padre_id || '') : '';
+    steps++;
+  }
+  return parentId;
 }
 
 /**
@@ -65,11 +95,14 @@ function companyAdminSaveArea(user, payload) {
   if (!nombre) throw new Error('El nombre del área no puede estar vacío.');
 
   return withScriptLock(function() {
+    ensureSheetColumn_(SHEETS.AREAS, 'area_padre_id');
+    var parentId = validateAreaParent_(user.empresa_id, payload.id || '', payload.area_padre_id || '');
     var reqTec = payload.requiere_datos_tecnicos === true || String(payload.requiere_datos_tecnicos).toUpperCase() === 'TRUE';
     var activa = payload.activa !== false && String(payload.activa).toUpperCase() !== 'FALSE';
     if (payload.id) {
       return repoUpdateById(SHEETS.AREAS, payload.id, {
         nombre: nombre,
+        area_padre_id: parentId,
         requiere_datos_tecnicos: reqTec,
         activa: activa
       }, user.empresa_id);
@@ -78,6 +111,7 @@ function companyAdminSaveArea(user, payload) {
       id: generateId('ARE'),
       empresa_id: user.empresa_id,
       nombre: nombre,
+      area_padre_id: parentId,
       requiere_datos_tecnicos: reqTec,
       activa: true
     });
@@ -115,6 +149,95 @@ function companyAdminSaveProceso(user, payload) {
 }
 
 /**
+ * Valida la dependencia jerárquica (cargo_padre_id) de un cargo en ORG_Cargos evitando ciclos.
+ */
+function validateCargoParent_(empresaId, cargoId, rol, parentId) {
+  if (!parentId) {
+    if (rol !== ROLES.GERENCIA) {
+      throw new Error('Los cargos de rol ' + rol + ' deben depender de un cargo superior (Gerencia, Coordinador o Líder).');
+    }
+    return '';
+  }
+  if (cargoId && parentId === cargoId) {
+    throw new Error('Un cargo no puede depender de sí mismo.');
+  }
+  var cargos = repoGetByEmpresa(SHEETS.CARGOS, empresaId);
+  var byId = {};
+  cargos.forEach(function(c) { byId[c.id] = c; });
+  var parent = byId[parentId];
+  if (!parent) {
+    throw new Error('El cargo superior seleccionado no pertenece a tu empresa.');
+  }
+  var roleRank = { GERENCIA: 1, COORDINADOR: 2, LIDER: 3, COLABORADOR: 4 };
+  if ((roleRank[parent.rol] || 99) > (roleRank[rol] || 99)) {
+    throw new Error('Un cargo de nivel ' + rol + ' no puede depender de un nivel inferior (' + parent.rol + ').');
+  }
+  var curr = parentId;
+  var steps = 0;
+  while (curr && steps < 50) {
+    if (cargoId && curr === cargoId) {
+      throw new Error('La dependencia seleccionada genera un ciclo en el organigrama.');
+    }
+    curr = byId[curr] ? (byId[curr].cargo_padre_id || '') : '';
+    steps++;
+  }
+  return parentId;
+}
+
+/**
+ * Crea o edita un cargo en el organigrama de la empresa (ORG_Cargos).
+ */
+function companyAdminSaveCargo(user, payload) {
+  if (!payload || !payload.area_id || !payload.rol || !payload.nombre) {
+    throw new Error('Área, rol y nombre del cargo son obligatorios.');
+  }
+  var allowedCargoRoles = [ROLES.GERENCIA, ROLES.COORDINADOR, ROLES.LIDER, ROLES.COLABORADOR];
+  if (allowedCargoRoles.indexOf(payload.rol) === -1) {
+    throw new Error('Rol de cargo no permitido: ' + payload.rol);
+  }
+  var nombre = clipText_(payload.nombre, 120);
+  if (!nombre) throw new Error('El nombre del cargo no puede estar vacío.');
+
+  return withScriptLock(function() {
+    ensureOrgCargosSchema_();
+    assertAreaInEmpresa_(user.empresa_id, payload.area_id, 'Área del cargo');
+    var parentId = validateCargoParent_(user.empresa_id, payload.id || '', payload.rol, payload.cargo_padre_id || '');
+    var activo = payload.activo !== false && String(payload.activo).toUpperCase() !== 'FALSE';
+
+    if (payload.id) {
+      var updated = repoUpdateById(SHEETS.CARGOS, payload.id, {
+        area_id: payload.area_id,
+        rol: payload.rol,
+        nombre: nombre,
+        cargo_padre_id: parentId,
+        activo: activo
+      }, user.empresa_id);
+
+      var linkedUsers = repoGetByEmpresa(SHEETS.USUARIOS, user.empresa_id).filter(function(u) {
+        return u.cargo_id === payload.id;
+      });
+      linkedUsers.forEach(function(u) {
+        if (u.area_id !== payload.area_id || u.rol !== payload.rol) {
+          repoUpdateById(SHEETS.USUARIOS, u.id, { area_id: payload.area_id, rol: payload.rol }, user.empresa_id);
+          revokeUserSessions(u.id);
+        }
+      });
+      return updated;
+    }
+
+    return repoInsert(SHEETS.CARGOS, {
+      id: generateId('CRG'),
+      empresa_id: user.empresa_id,
+      area_id: payload.area_id,
+      rol: payload.rol,
+      nombre: nombre,
+      cargo_padre_id: parentId,
+      activo: true
+    });
+  });
+}
+
+/**
  * Crea o edita un usuario perteneciente a la empresa del ADMIN_EMPRESA.
  */
 function companyAdminSaveUsuario(user, payload) {
@@ -141,14 +264,28 @@ function companyAdminSaveUsuario(user, payload) {
     }
   }
 
-  var rolesRequiringArea = ['COORDINADOR', 'LIDER', 'COLABORADOR'];
-  if (rolesRequiringArea.indexOf(payload.rol) !== -1 && !payload.area_id) {
-    throw new Error('Los roles Coordinador, Líder y Colaborador deben tener un área asignada.');
-  }
-
   return withScriptLock(function() {
-    if (payload.area_id) {
-      assertAreaInEmpresa_(user.empresa_id, payload.area_id, 'Área del usuario');
+    ensureOrgCargosSchema_();
+    var finalAreaId = payload.area_id || '';
+    var finalRol = payload.rol;
+    var finalCargoId = payload.cargo_id || '';
+
+    if (finalRol === ROLES.ADMIN_EMPRESA) {
+      finalCargoId = '';
+      finalAreaId = '';
+    } else if (finalCargoId) {
+      var cargoObj = repoGetByEmpresa(SHEETS.CARGOS, user.empresa_id).filter(function(c) { return c.id === finalCargoId; })[0];
+      if (!cargoObj) throw new Error('El cargo seleccionado no pertenece a tu empresa.');
+      finalAreaId = cargoObj.area_id;
+      finalRol = cargoObj.rol;
+    }
+
+    var rolesRequiringArea = ['COORDINADOR', 'LIDER', 'COLABORADOR'];
+    if (rolesRequiringArea.indexOf(finalRol) !== -1 && !finalAreaId) {
+      throw new Error('Los roles Coordinador, Líder y Colaborador deben tener un área o cargo asignado.');
+    }
+    if (finalAreaId) {
+      assertAreaInEmpresa_(user.empresa_id, finalAreaId, 'Área del usuario');
     }
 
     var allUsers = repoGetAll(SHEETS.USUARIOS);
@@ -164,10 +301,11 @@ function companyAdminSaveUsuario(user, payload) {
         throw new Error('Acceso denegado para modificar este usuario.');
       }
       var patch = {
-        area_id: payload.area_id || '',
+        area_id: finalAreaId,
+        cargo_id: finalCargoId,
         nombre: nombre,
         usuario: normUser,
-        rol: payload.rol,
+        rol: finalRol,
         activo: activo
       };
       if (payload.password) {
@@ -187,11 +325,12 @@ function companyAdminSaveUsuario(user, payload) {
     var record = {
       id: generateId('USR'),
       empresa_id: user.empresa_id,
-      area_id: payload.area_id || '',
+      area_id: finalAreaId,
+      cargo_id: finalCargoId,
       nombre: nombre,
       usuario: normUser,
       password_hash: hashPassword(String(payload.password)),
-      rol: payload.rol,
+      rol: finalRol,
       activo: true
     };
     repoInsert(SHEETS.USUARIOS, record);
