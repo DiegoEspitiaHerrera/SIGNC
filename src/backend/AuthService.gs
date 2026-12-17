@@ -74,6 +74,15 @@ function revokeUserSessions(userId) {
 }
 
 /**
+ * Interpreta el valor de la columna debe_cambiar_password (booleano de Sheets o texto).
+ * @param {*} val
+ * @return {boolean}
+ */
+function isPasswordChangeRequired_(val) {
+  return val === true || String(val).trim().toUpperCase() === 'TRUE';
+}
+
+/**
  * Inicia sesión validando usuario y contraseña en USR_Usuarios con protección contra fuerza bruta.
  * @param {string} usuario
  * @param {string} password
@@ -124,6 +133,7 @@ function authLogin(usuario, password) {
     nombre: found.nombre,
     usuario: found.usuario,
     rol: found.rol,
+    debe_cambiar_password: isPasswordChangeRequired_(found.debe_cambiar_password),
     issued_at: Date.now()
   };
 
@@ -133,11 +143,14 @@ function authLogin(usuario, password) {
 
 /**
  * Valida token de sesión, verifica revocación y roles permitidos.
+ * Si el usuario tiene una contraseña temporal pendiente de cambio, bloquea toda operación
+ * salvo las que pasen options.allowPendingPasswordChange (cambio de contraseña propia).
  * @param {string} token
  * @param {Array<string>=} allowedRoles
+ * @param {Object=} options { allowPendingPasswordChange: boolean }
  * @return {Object} sessionUser
  */
-function requireSession(token, allowedRoles) {
+function requireSession(token, allowedRoles, options) {
   if (!token) {
     throw new Error('Sesión no iniciada o expirada. Inicia sesión nuevamente.');
   }
@@ -161,6 +174,10 @@ function requireSession(token, allowedRoles) {
   }
 
   cache.put('SES_' + token, raw, SESSION_TTL_SECONDS);
+
+  if (user.debe_cambiar_password && !(options && options.allowPendingPasswordChange)) {
+    throw new Error('Debes cambiar tu contraseña temporal antes de continuar. Inicia sesión nuevamente para hacerlo.');
+  }
 
   if (allowedRoles && allowedRoles.length > 0) {
     if (allowedRoles.indexOf(user.rol) === -1) {
@@ -200,14 +217,14 @@ function requireOperationalSession(token, allowedRoles) {
 
 /**
  * Permite a cualquier usuario autenticado cambiar su propia contraseña validando la actual.
- * Revoca otras sesiones abiertas y renueva la sesión actual.
+ * Revoca otras sesiones abiertas, renueva la sesión actual y levanta la marca de contraseña temporal.
  * @param {string} token
  * @param {string} currentPassword
  * @param {string} newPassword
  * @return {boolean}
  */
 function authChangeOwnPassword(token, currentPassword, newPassword) {
-  var sessionUser = requireSession(token);
+  var sessionUser = requireSession(token, null, { allowPendingPasswordChange: true });
   if (!currentPassword || !newPassword) {
     throw new Error('Debes ingresar tu contraseña actual y la nueva contraseña.');
   }
@@ -235,12 +252,13 @@ function authChangeOwnPassword(token, currentPassword, newPassword) {
     }
 
     var newHash = hashPassword(String(newPassword));
-    repoUpdateById(SHEETS.USUARIOS, found.id, { password_hash: newHash }, null, true);
+    repoUpdateById(SHEETS.USUARIOS, found.id, { password_hash: newHash, debe_cambiar_password: false }, null, true);
 
     var nowMs = Date.now();
     CacheService.getScriptCache().put('REVOKED_AT_' + found.id, String(nowMs), SESSION_TTL_SECONDS);
 
     sessionUser.issued_at = nowMs + 10;
+    sessionUser.debe_cambiar_password = false;
     CacheService.getScriptCache().put('SES_' + token, JSON.stringify(sessionUser), SESSION_TTL_SECONDS);
     return true;
   });
