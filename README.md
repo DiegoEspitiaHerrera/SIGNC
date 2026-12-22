@@ -4,8 +4,9 @@
 
 SIGNC centraliza en una sola aplicación web el registro y seguimiento de **No Conformidades (SNC), Acciones Correctivas, Oportunidades de Mejora (OM)** y **Auditorías 5S**, con roles por empresa y área, trazabilidad completa y evidencias fotográficas. Funciona sobre Google Workspace, sin servidores propios ni licencias adicionales.
 
-> 📸 *Espacio reservado para captura principal (panel de Gerencia).*
-> <!-- ![Panel principal de SIGNC](docs/img/panel-gerencia.png) -->
+![Panel de Gerencia de SIGNC con indicadores de hallazgos, eficacia de cierres, costo de no calidad y promedio 5S](docs/img/panel-gerencia.png)
+
+*Las capturas de este documento usan una empresa y datos ficticios.*
 
 ---
 
@@ -32,30 +33,28 @@ Cada hallazgo recorre un flujo guiado de seis fases:
 
 - **Consecutivos automáticos** (`SNC-AAAA-NNN` / `OM-AAAA-NNN`).
 - **Asignación entre áreas** con aceptación explícita del área responsable.
-- **Corrección inmediata, análisis de causa raíz, planes de acción, actividades y costos** asociados a cada hallazgo.
+- **Análisis de causa raíz, planes de acción, actividades y costos** asociados a cada hallazgo.
 - **Datos técnicos por área**: por ejemplo, Producción puede registrar calibre, longitud, peso o maquinaria sin complicar el formulario de otras áreas.
 - **Pausas, devoluciones y anulaciones** siempre con motivo obligatorio.
-- **Tiempo neto de atención** calculado automáticamente, descontando el tiempo en pausa.
+- **Tiempo en pausa** acumulado automáticamente en cada hallazgo.
 - **Cierre exclusivo de Gerencia**, que califica la eficacia (*implementada eficaz*, *implementada no eficaz* o *no implementada*). Un hallazgo cerrado queda en solo lectura.
 
-> 📸 *Espacio reservado: detalle de un hallazgo con su línea de tiempo.*
-> <!-- ![Detalle de hallazgo](docs/img/detalle-snc.png) -->
+![Detalle de un hallazgo cerrado con sus fases, datos técnicos, análisis de causa, costos e historial](docs/img/detalle-snc.png)
 
 ### Módulo 2 — Auditorías 5S
 
-- **Programación** de auditorías por área, auditor y fecha, a partir de plantillas configurables.
-- **Evaluación en sitio** desde el celular o la tablet: cada criterio se marca *Sí / No / No aplica*, con fotos y observaciones.
+- **Auditorías por área** a partir de plantillas configurables, con auditor y responsable registrados.
+- **Evaluación en sitio** desde el celular o la tablet: cada criterio se marca *Sí / No / No aplica*, con observaciones.
 - **Puntaje y porcentaje** calculados automáticamente al finalizar.
-- **Conexión con el Módulo 1**: los criterios incumplidos que se marquen para acción generan automáticamente un hallazgo dirigido al coordinador del área auditada.
+- **Conexión con el Módulo 1**: los criterios incumplidos que se marquen para acción generan automáticamente un hallazgo dirigido al área auditada.
 
-> 📸 *Espacio reservado: auditoría 5S en el celular.*
-> <!-- ![Auditoría 5S en móvil](docs/img/auditoria-5s-movil.png) -->
+<img src="docs/img/auditoria-5s-movil.png" alt="Lista de verificación de una auditoría 5S en el celular" width="320">
 
 ### Núcleo común
 
 - **Multiempresa**: varias empresas cliente en la misma plataforma, con sus datos aislados entre sí.
 - **Estructura organizacional**: empresas, áreas, procesos y usuarios.
-- **Evidencias** (fotos y archivos) guardadas en Google Drive y vinculadas a cada registro.
+- **Evidencias** (fotos y archivos) guardadas en Google Drive y vinculadas a cada hallazgo.
 - **Historial** de cada acción para trazabilidad y auditorías externas.
 
 ---
@@ -67,8 +66,8 @@ Cada hallazgo recorre un flujo guiado de seis fases:
 | **Administrador global** (`ADMIN`) | Quien opera la plataforma | Crea y administra empresas cliente, catálogos globales y revisa la salud de la base de datos. No participa en la operación de las plantas. |
 | **Administrador de empresa** (`ADMIN_EMPRESA`) | Responsable de configurar una empresa | Gestiona áreas, procesos, usuarios y plantillas 5S de **su propia empresa** únicamente. |
 | **Gerencia** | Dirección de la empresa | Ve todas las áreas, asigna, pausa, devuelve y es el único rol que **aprueba el cierre** de un hallazgo. |
-| **Coordinador** | Jefe de área | Acepta y asigna hallazgos de su área, gestiona a su equipo y programa auditorías. |
-| **Líder** | Líder de equipo o turno | Desarrolla y analiza los hallazgos asignados y ve los de los colaboradores de su área. |
+| **Coordinador** | Jefe de área | Acepta y asigna hallazgos de su área, da seguimiento a su equipo y realiza auditorías. |
+| **Líder** | Líder de equipo o turno | Reporta hallazgos, desarrolla y analiza los que le asignan y realiza auditorías. |
 | **Colaborador** | Personal operativo | Reporta hallazgos y atiende los que le son asignados. |
 
 Cada usuario ve solo lo que le corresponde según su rol y su área. El detalle completo de permisos está en [DDS-004](docs/DDS-004_Maquina_Estados_Permisos.md).
@@ -78,10 +77,10 @@ Cada usuario ve solo lo que le corresponde según su rol y su área. El detalle 
 ## Seguridad
 
 - **Inicio de sesión propio**, independiente de la cuenta de Google del dispositivo, pensado para equipos compartidos en planta.
-- **Contraseñas cifradas** con *hash* SHA-256 y *salt* aleatorio por usuario; nunca se guardan en texto plano.
+- **Contraseñas protegidas** con *hash* SHA-256 y *salt* aleatorio por usuario; nunca se guardan en texto plano.
 - **Bloqueo por intentos fallidos**: 5 intentos fallidos bloquean el acceso durante 10 minutos.
 - **Sesiones con vencimiento** (6 horas) y revocación de otras sesiones al cambiar la contraseña.
-- **Cambio de contraseña** disponible para todos los usuarios.
+- **Contraseñas temporales aleatorias** para los usuarios nuevos, con cambio obligatorio en el primer ingreso.
 - **Control de acceso por rol, área y empresa** validado en el servidor en cada operación.
 - **Aislamiento entre empresas**: un usuario nunca puede leer ni modificar datos de otra empresa.
 - **Protección de la interfaz** contra inyección de código (XSS) y de la hoja de cálculo contra inyección de fórmulas.
@@ -123,21 +122,27 @@ Módulos contemplados para próximas versiones:
 
 ## Instalación (para desarrolladores)
 
-Requisitos: una cuenta de Google y [clasp](https://github.com/google/clasp) instalado (`npm install -g @google/clasp`).
+Requisitos: una cuenta de Google con la [API de Apps Script activada](https://script.google.com/home/usersettings), Node.js y [clasp](https://github.com/google/clasp) 3 (`npm install -g @google/clasp`).
 
-```bash
-git clone https://github.com/DiegoEspitiaHerrera/SIGNC.git
-cd SIGNC
-clasp login
-clasp push        # sube el código de src/ al proyecto de Apps Script
-clasp open        # abre el editor en la nube
-```
+1. Clona el repositorio e inicia sesión:
 
-1. En el editor de Apps Script, ejecuta la función `setupInicial()` una sola vez. Crea la hoja de cálculo, la carpeta de evidencias en Drive y los datos de ejemplo.
-2. Publica la aplicación con `clasp deploy` o desde *Implementar → Nueva implementación → Aplicación web*.
-3. **Cambia de inmediato las contraseñas de los usuarios creados por `setupInicial()`** antes de compartir el enlace.
+   ```bash
+   git clone https://github.com/DiegoEspitiaHerrera/SIGNC.git
+   cd SIGNC
+   clasp login
+   ```
 
-> Para usar tu propio proyecto de Apps Script, reemplaza el `scriptId` de `.clasp.json` o crea uno nuevo con `clasp create`.
+2. Crea un proyecto en [script.google.com](https://script.google.com) y pon su ID en el campo `scriptId` de `.clasp.json`.
+3. Sube el código y abre el editor:
+
+   ```bash
+   clasp push
+   clasp open-script
+   ```
+
+4. En el editor, ejecuta la función `setupInicial()` una sola vez. Crea la hoja de cálculo, la carpeta de evidencias en Drive y los datos iniciales.
+5. Copia del registro de ejecución las contraseñas temporales de los usuarios creados. Se muestran una sola vez, y cada usuario debe cambiar la suya en el primer ingreso.
+6. Publica la aplicación con `clasp deploy` o desde *Implementar → Nueva implementación → Aplicación web*.
 
 ---
 
@@ -147,6 +152,3 @@ clasp open        # abre el editor en la nube
 
 - **Autor:** Diego Espitia Herrera
 - **GitHub:** [@DiegoEspitiaHerrera](https://github.com/DiegoEspitiaHerrera)
-- 📧 *Pendiente: correo o enlace de contacto comercial.*
-
-<!-- Licencia: pendiente de definir. Sin un archivo LICENSE, el código es "todos los derechos reservados" por defecto. -->
