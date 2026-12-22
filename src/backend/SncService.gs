@@ -220,7 +220,25 @@ function canUserViewHallazgo_(user, h, optScope) {
       h.solicitante_id === user.id ||
       (Boolean(h.responsable_actual_id) && Boolean(scope.allowedUserMap[h.responsable_actual_id]));
   }
-  return h.responsable_actual_id === user.id || h.solicitante_id === user.id;
+  if (h.responsable_actual_id === user.id || h.solicitante_id === user.id) return true;
+  if (scope.activityHallazgoMap && scope.activityHallazgoMap[h.id]) return true;
+  if (!optScope && user.rol === ROLES.COLABORADOR) {
+    return hasAssignedActivityInHallazgo_(user.id, h.id);
+  }
+  return false;
+}
+
+/**
+ * Verifica si un usuario tiene alguna actividad asignada dentro de un hallazgo específico.
+ */
+function hasAssignedActivityInHallazgo_(userId, hallazgoId) {
+  var planes = repoGetAll(SHEETS.SNC_PLANES).filter(function(p) { return p.hallazgo_id === hallazgoId; });
+  if (planes.length === 0) return false;
+  var pIds = {};
+  planes.forEach(function(p) { pIds[p.id] = true; });
+  return repoGetAll(SHEETS.SNC_ACTIVIDADES).some(function(a) {
+    return a.responsable_id === userId && Boolean(pIds[a.plan_id]);
+  });
 }
 
 /**
@@ -251,6 +269,35 @@ function canOperateHallazgo_(user, h) {
 function sncGetDashboardData(user) {
   var scope = getUserHierarchyScope_(user);
   var all = repoGetByEmpresa(SHEETS.SNC_HALLAZGOS, user.empresa_id);
+  var misActividades = [];
+  if (user.rol === ROLES.COLABORADOR) {
+    var hallazgoById = {};
+    all.forEach(function(h) { hallazgoById[h.id] = h; });
+    var planToHallazgo = {};
+    repoGetAll(SHEETS.SNC_PLANES).forEach(function(p) {
+      if (hallazgoById[p.hallazgo_id]) planToHallazgo[p.id] = p.hallazgo_id;
+    });
+    var actMap = {};
+    repoGetAll(SHEETS.SNC_ACTIVIDADES).forEach(function(a) {
+      var hId = planToHallazgo[a.plan_id];
+      if (hId && a.responsable_id === user.id) {
+        actMap[hId] = true;
+        var hObj = hallazgoById[hId];
+        if (hObj && hObj.estado_actual !== ESTADOS.ANULADA) {
+          misActividades.push({
+            id: a.id,
+            hallazgo_id: hId,
+            consecutivo: hObj.consecutivo,
+            descripcion: a.descripcion,
+            fecha_limite: a.fecha_limite || '',
+            estado: a.estado || 'PENDIENTE'
+          });
+        }
+      }
+    });
+    scope.activityHallazgoMap = actMap;
+  }
+
   var visible = all.filter(function(h) { return canUserViewHallazgo_(user, h, scope); });
 
   visible.sort(function(a, b) {
@@ -305,7 +352,12 @@ function sncGetDashboardData(user) {
     }
   });
 
-  return { counts: counts, hallazgos: visible, trasladosPendientes: trasladosPendientes };
+  return {
+    counts: counts,
+    hallazgos: visible,
+    trasladosPendientes: trasladosPendientes,
+    misActividades: misActividades
+  };
 }
 
 /**

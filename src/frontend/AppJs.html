@@ -257,7 +257,9 @@
           ? renderCoordinatorHierarchySection(sncData.hallazgos, kpis)
           : rol === 'LIDER'
             ? renderLiderHierarchySection(sncData.hallazgos)
-            : '';
+            : rol === 'COLABORADOR'
+              ? renderColaboradorFocusSection(sncData.hallazgos, sncData.misActividades || [])
+              : '';
 
       container.innerHTML = `
         <section class="bg-white rounded-xl border border-slate-200 p-5 mb-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -447,6 +449,82 @@
       const retryBtn = document.getElementById('dashRetryBtn');
       if (retryBtn) retryBtn.addEventListener('click', () => renderDashboard(container));
     }
+  }
+
+  function renderColaboradorFocusSection(hallazgos, misActividades) {
+    const me = AppState.user;
+    const valid = hallazgos.filter(h => h.estado_actual !== 'ANULADA' && h.estado_actual !== 'CERRADA');
+    const misAsignadas = valid.filter(h => h.responsable_actual_id === me.id);
+    const pendingActs = (misActividades || []).filter(a => a.estado !== 'COMPLETADA');
+
+    return `
+      <section aria-labelledby="colabFocusHeading" class="mb-6 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 bg-slate-50/80 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 id="colabFocusHeading" class="font-bold text-slate-900 text-sm">Mi Espacio Operativo</h2>
+            <p class="text-xs text-slate-600">Actividades de planes de acción y expedientes asignados directamente a ti.</p>
+          </div>
+          <button type="button" data-hier-resp="${escapeHtml(me.id)}" data-hier-area="TODAS"
+            class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+            Ver mis asignadas →
+          </button>
+        </div>
+
+        <div class="p-4 grid grid-cols-1 lg:grid-cols-2 gap-4 bg-slate-50/40">
+          <div class="p-4 rounded-xl bg-white border border-slate-200 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-amber-800">Mis Actividades Pendientes / En Curso</span>
+              <span class="font-mono-code text-xs font-bold px-2 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-200">${pendingActs.length}</span>
+            </div>
+            ${pendingActs.length === 0 ? `
+              <p class="text-xs text-slate-600">No tienes actividades pendientes en planes de acción.</p>
+            ` : `
+              <div class="space-y-2">
+                ${pendingActs.slice(0, 5).map(a => `
+                  <button type="button" data-dash-open="${escapeHtml(a.hallazgo_id)}"
+                    class="w-full text-left p-2.5 rounded-lg bg-slate-50 hover:bg-amber-50 border border-slate-200 hover:border-amber-300 transition flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-1.5">
+                        <span class="font-mono-code text-[11px] font-bold text-slate-900">${escapeHtml(a.consecutivo)}</span>
+                        <span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-700">${escapeHtml(a.estado)}</span>
+                      </div>
+                      <p class="text-xs text-slate-800 font-medium truncate mt-0.5">${escapeHtml(a.descripcion)}</p>
+                    </div>
+                    <span class="text-[11px] font-semibold text-amber-800 shrink-0">Abrir →</span>
+                  </button>
+                `).join('')}
+              </div>
+            `}
+          </div>
+
+          <div class="p-4 rounded-xl bg-white border border-slate-200 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-sky-900">Mis NC Asignadas</span>
+              <span class="font-mono-code text-xs font-bold px-2 py-0.5 rounded bg-sky-50 text-sky-900 border border-sky-200">${misAsignadas.length}</span>
+            </div>
+            ${misAsignadas.length === 0 ? `
+              <p class="text-xs text-slate-600">No tienes No Conformidades abiertas asignadas directamente.</p>
+            ` : `
+              <div class="space-y-2">
+                ${misAsignadas.slice(0, 5).map(h => `
+                  <button type="button" data-dash-open="${escapeHtml(h.id)}"
+                    class="w-full text-left p-2.5 rounded-lg bg-slate-50 hover:bg-sky-50 border border-slate-200 hover:border-sky-300 transition flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-1.5">
+                        <span class="font-mono-code text-[11px] font-bold text-slate-900">${escapeHtml(h.consecutivo)}</span>
+                        <span class="text-[10px] font-semibold uppercase text-slate-600">${escapeHtml(h.fase_actual)}</span>
+                      </div>
+                      <p class="text-xs text-slate-800 font-medium truncate mt-0.5">${escapeHtml(h.resumen_solicitud)}</p>
+                    </div>
+                    ${renderEstadoBadge(h.estado_actual)}
+                  </button>
+                `).join('')}
+              </div>
+            `}
+          </div>
+        </div>
+      </section>
+    `;
   }
 
   function renderLiderHierarchySection(hallazgos) {

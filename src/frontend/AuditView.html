@@ -61,6 +61,7 @@
     renderList(container) {
       this.ensureDelegation(container);
       const allowedAreas = getAllowedAreasForUser();
+      const canCreateAudit = AppState.user && ['GERENCIA', 'COORDINADOR', 'LIDER'].includes(AppState.user.rol);
       const allList = this.data.auditorias;
       const list = allList.filter(a => {
         if (this.filter.area !== 'TODAS' && a.area_id !== this.filter.area) return false;
@@ -72,12 +73,14 @@
           <div>
             <p class="text-[11px] font-semibold uppercase tracking-wider text-amber-800 mb-1">Inspección en Planta · Metodología 5S</p>
             <h1 class="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight">Auditorías 5S e ISO</h1>
-            <p class="text-xs text-slate-600 mt-0.5">Evaluación por área con puntaje automático y generación de No Conformidades.</p>
+            <p class="text-xs text-slate-600 mt-0.5">${canCreateAudit ? 'Evaluación por área con puntaje automático y generación de No Conformidades.' : 'Consulta de resultados 5S de tu área en modo solo lectura.'}</p>
           </div>
-          <button type="button" data-aud-action="open-create" class="px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold rounded-lg text-sm shadow-sm transition inline-flex items-center justify-center gap-2 shrink-0 border border-amber-600/30">
-            <span aria-hidden="true" class="font-extrabold text-base leading-none">+</span>
-            <span>Nueva Auditoría 5S</span>
-          </button>
+          ${canCreateAudit ? `
+            <button type="button" data-aud-action="open-create" class="px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold rounded-lg text-sm shadow-sm transition inline-flex items-center justify-center gap-2 shrink-0 border border-amber-600/30">
+              <span aria-hidden="true" class="font-extrabold text-base leading-none">+</span>
+              <span>Nueva Auditoría 5S</span>
+            </button>
+          ` : '<span class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 border border-slate-200 shrink-0">Solo lectura</span>'}
         </div>
 
         <search class="block bg-white rounded-xl border border-slate-200 p-3.5 mb-5 shadow-sm">
@@ -316,9 +319,10 @@
       const a = this.current.auditoria;
       const isFinal = a.estado === 'FINALIZADA';
       const isAnulada = a.estado === 'ANULADA';
-      const isReadOnly = isFinal || isAnulada;
-      const pct = isReadOnly ? Number(a.porcentaje || 0) : this.computeLivePct();
-      const canAnnul = !isAnulada && (
+      const isColabReadOnly = AppState.user && AppState.user.rol === 'COLABORADOR';
+      const isReadOnly = isFinal || isAnulada || isColabReadOnly;
+      const pct = (isFinal || isAnulada) ? Number(a.porcentaje || 0) : this.computeLivePct();
+      const canAnnul = !isAnulada && !isColabReadOnly && (
         AppState.user.rol === 'GERENCIA' ||
         (!isFinal && (AppState.user.id === a.auditor_id || (AppState.user.rol === 'COORDINADOR' && AppState.user.area_id === a.area_id)))
       );

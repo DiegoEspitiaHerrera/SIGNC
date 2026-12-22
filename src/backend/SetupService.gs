@@ -216,7 +216,8 @@ function ensureOrgCargosSeed_() {
     { id: 'CRG-GER-GEN', empresa_id: empId, area_id: areaGer.id, rol: ROLES.GERENCIA, nombre: 'Gerencia General', cargo_padre_id: '', activo: true },
     { id: 'CRG-COORD-PROD', empresa_id: empId, area_id: 'ARE-PROD', rol: ROLES.COORDINADOR, nombre: 'Coordinador de Producción', cargo_padre_id: 'CRG-GER-GEN', activo: true },
     { id: 'CRG-COORD-CAL', empresa_id: empId, area_id: 'ARE-CAL', rol: ROLES.COORDINADOR, nombre: 'Coordinador de Calidad', cargo_padre_id: 'CRG-GER-GEN', activo: true },
-    { id: 'CRG-LID-PROD', empresa_id: empId, area_id: 'ARE-PROD', rol: ROLES.LIDER, nombre: 'Líder de Planta', cargo_padre_id: 'CRG-COORD-PROD', activo: true }
+    { id: 'CRG-LID-PROD', empresa_id: empId, area_id: 'ARE-PROD', rol: ROLES.LIDER, nombre: 'Líder de Planta', cargo_padre_id: 'CRG-COORD-PROD', activo: true },
+    { id: 'CRG-COL-PROD', empresa_id: empId, area_id: 'ARE-PROD', rol: ROLES.COLABORADOR, nombre: 'Operario de Planta', cargo_padre_id: 'CRG-LID-PROD', activo: true }
   ];
   cargos.forEach(function(c) { repoInsert(SHEETS.CARGOS, c); });
 
@@ -310,7 +311,8 @@ function seedInitialData_(credenciales) {
     { id: 'USR-01', empresa_id: empId, area_id: 'ARE-CAL', nombre: 'Gerencia General', usuario: 'gerencia', rol: ROLES.GERENCIA, activo: true },
     { id: 'USR-02', empresa_id: empId, area_id: 'ARE-PROD', nombre: 'Coordinador Producción', usuario: 'coord.prod', rol: ROLES.COORDINADOR, activo: true },
     { id: 'USR-03', empresa_id: empId, area_id: 'ARE-CAL', nombre: 'Coordinador Calidad', usuario: 'coord.cal', rol: ROLES.COORDINADOR, activo: true },
-    { id: 'USR-04', empresa_id: empId, area_id: 'ARE-PROD', nombre: 'Líder Planta', usuario: 'lider.prod', rol: ROLES.LIDER, activo: true }
+    { id: 'USR-04', empresa_id: empId, area_id: 'ARE-PROD', nombre: 'Líder Planta', usuario: 'lider.prod', rol: ROLES.LIDER, activo: true },
+    { id: 'USR-05', empresa_id: empId, area_id: 'ARE-PROD', cargo_id: 'CRG-COL-PROD', nombre: 'Operario Planta', usuario: 'colab.prod', rol: ROLES.COLABORADOR, activo: true }
   ];
   usuarios.forEach(function(u) {
     u.password_hash = issueTemporaryPassword_(credenciales, u.usuario);

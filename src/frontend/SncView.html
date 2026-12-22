@@ -852,7 +852,8 @@
                         : actEst === 'EN_CURSO'
                           ? 'bg-sky-50 text-sky-900 border-sky-200'
                           : 'bg-amber-50 text-amber-900 border-amber-200';
-                      const canEditAct = !isClosed && h.estado_actual === 'ACTIVA' && ['ANALISIS', 'REVISION'].includes(h.fase_actual);
+                      const canEditAct = !isClosed && h.estado_actual === 'ACTIVA' && ['ANALISIS', 'REVISION'].includes(h.fase_actual) &&
+                        (canManage || h.responsable_actual_id === AppState.user.id || act.responsable_id === AppState.user.id || AppState.user.rol === 'LIDER');
                       return `
                         <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                           <div class="min-w-0 space-y-1">

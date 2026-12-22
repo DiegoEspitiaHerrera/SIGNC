@@ -72,7 +72,9 @@ stateDiagram-v2
 - **Líder:**
   - *Tarjetas exactas:* **Por Aceptar** (`ASIGNACION` + `PENDIENTE`), **Mis Activas** (`ACTIVA`), **Pausadas** (`PAUSADA`), **Mis Solicitadas** (`solicitante_id`).
   - *Supervisión en cascada:* Sección **"Mis NC y Equipo bajo mi Cargo"** en Panel Principal y bandeja (`Mis No Conformidades` vs. `NC de Colaboradores bajo mi cargo` según `ORG_Cargos`), actualización de actividades (`ACTUALIZAR_ACTIVIDAD`), solicitud de traslados (`SOLICITAR_TRASLADO`) y auditorías 5S de su área.
-- **Colaborador:** *Por Aceptar*, *Mis Activas en Desarrollo/Análisis*, *Pausadas*, *Mis Solicitadas*.
+- **Colaborador:**
+  - *Tarjetas exactas:* **Por Aceptar** (`ASIGNACION` + `PENDIENTE`), **Mis Activas** (`ACTIVA`), **Pausadas** (`PAUSADA`), **Mis Solicitadas** (`solicitante_id`).
+  - *Foco operativo propio:* Panel **Mi Espacio Operativo** con sus **Actividades Pendientes / En Curso** (`SNC_Actividades` donde es responsable) y sus **NC Asignadas**, capacidad de reportar NC/OM, solicitar traslados (`SOLICITAR_TRASLADO`), actualizar sus actividades (`ACTUALIZAR_ACTIVIDAD`) y consultar resultados de Auditorías 5S de su área en modo solo lectura.
 
 ---
 
