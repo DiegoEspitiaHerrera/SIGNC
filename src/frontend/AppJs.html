@@ -71,6 +71,7 @@
       AppState.empresa = data.empresa;
       AppState.areas = data.areas;
       AppState.procesos = data.procesos;
+      AppState.cargos = data.cargos || [];
       AppState.catalogos = data.catalogos;
       AppState.usuarios = data.usuarios;
 
@@ -223,22 +224,22 @@
 
       const cardsByRol = {
         GERENCIA: [
-          { title: 'Por Asignar', hint: 'Requiere designación técnica', count: c.porAsignar, icon: iconSvgs.assign, iconCls: 'bg-amber-50 text-amber-700 border-amber-200', filtro: 'PENDIENTE' },
-          { title: 'Por Revisar (Cierre)', hint: 'Validación gerencial', count: c.porRevisar, icon: iconSvgs.review, iconCls: 'bg-sky-50 text-sky-700 border-sky-200', filtro: 'ACTIVA' },
-          { title: 'Activas en Planta', hint: 'En análisis o ejecución', count: c.activas, icon: iconSvgs.active, iconCls: 'bg-emerald-50 text-emerald-700 border-emerald-200', filtro: 'ACTIVA' },
-          { title: 'Pausadas', hint: 'En espera operativa', count: c.pausadas, icon: iconSvgs.pause, iconCls: 'bg-slate-100 text-slate-700 border-slate-200', filtro: 'PAUSADA' }
+          { title: 'Por Asignar', hint: 'Solicitudes sin área/responsable', count: c.porAsignar, icon: iconSvgs.assign, iconCls: 'bg-amber-50 text-amber-700 border-amber-200', fase: 'SOLICITUD', filtro: 'PENDIENTE' },
+          { title: 'Por Revisar (Cierre)', hint: 'Validación gerencial de eficacia', count: c.porRevisar, icon: iconSvgs.review, iconCls: 'bg-sky-50 text-sky-700 border-sky-200', fase: 'REVISION', filtro: 'ACTIVA' },
+          { title: 'Activas en Planta', hint: 'En desarrollo, análisis o revisión', count: c.activas, icon: iconSvgs.active, iconCls: 'bg-emerald-50 text-emerald-700 border-emerald-200', fase: 'TODAS', filtro: 'ACTIVA' },
+          { title: 'Pausadas', hint: 'Detenidas con motivo justificado', count: c.pausadas, icon: iconSvgs.pause, iconCls: 'bg-slate-100 text-slate-700 border-slate-200', fase: 'TODAS', filtro: 'PAUSADA' }
         ],
         COORDINADOR: [
-          { title: 'Por Aceptar', hint: 'Pendientes de recepción', count: c.porAceptar, icon: iconSvgs.assign, iconCls: 'bg-amber-50 text-amber-700 border-amber-200', filtro: 'PENDIENTE' },
-          { title: 'Por Asignar', hint: 'Requiere responsable', count: c.porAsignar, icon: iconSvgs.review, iconCls: 'bg-sky-50 text-sky-700 border-sky-200', filtro: 'PENDIENTE' },
-          { title: 'Activas de mi Área', hint: 'Seguimiento en curso', count: c.activas, icon: iconSvgs.active, iconCls: 'bg-emerald-50 text-emerald-700 border-emerald-200', filtro: 'ACTIVA' },
-          { title: 'Mis Solicitadas', hint: 'Reportadas por mí', count: c.misSolicitadas, icon: iconSvgs.list, iconCls: 'bg-slate-100 text-slate-700 border-slate-200', filtro: 'TODOS' }
+          { title: 'Por Aceptar', hint: 'Entrantes en mi área', count: c.porAceptar, icon: iconSvgs.assign, iconCls: 'bg-amber-50 text-amber-700 border-amber-200', fase: 'ASIGNACION', filtro: 'PENDIENTE' },
+          { title: 'Por Asignar', hint: 'Solicitudes sin área/responsable', count: c.porAsignar, icon: iconSvgs.review, iconCls: 'bg-sky-50 text-sky-700 border-sky-200', fase: 'SOLICITUD', filtro: 'PENDIENTE' },
+          { title: 'Activas de mi Área', hint: 'Seguimiento de mi equipo', count: c.activas, icon: iconSvgs.active, iconCls: 'bg-emerald-50 text-emerald-700 border-emerald-200', fase: 'TODAS', filtro: 'ACTIVA' },
+          { title: 'Mis Solicitadas', hint: 'Reportadas por mí', count: c.misSolicitadas, icon: iconSvgs.list, iconCls: 'bg-slate-100 text-slate-700 border-slate-200', fase: 'TODAS', filtro: 'TODOS', solicitante: AppState.user.id }
         ],
         DEFAULT: [
-          { title: 'Por Aceptar', hint: 'Asignadas por recibir', count: c.porAceptar, icon: iconSvgs.assign, iconCls: 'bg-amber-50 text-amber-700 border-amber-200', filtro: 'PENDIENTE' },
-          { title: 'Mis Activas', hint: 'En desarrollo o análisis', count: c.activas, icon: iconSvgs.active, iconCls: 'bg-emerald-50 text-emerald-700 border-emerald-200', filtro: 'ACTIVA' },
-          { title: 'Pausadas', hint: 'En espera operativa', count: c.pausadas, icon: iconSvgs.pause, iconCls: 'bg-slate-100 text-slate-700 border-slate-200', filtro: 'PAUSADA' },
-          { title: 'Mis Solicitadas', hint: 'Historial de reportes', count: c.misSolicitadas, icon: iconSvgs.list, iconCls: 'bg-slate-100 text-slate-700 border-slate-200', filtro: 'TODOS' }
+          { title: 'Por Aceptar', hint: 'Asignadas por recibir', count: c.porAceptar, icon: iconSvgs.assign, iconCls: 'bg-amber-50 text-amber-700 border-amber-200', fase: 'ASIGNACION', filtro: 'PENDIENTE' },
+          { title: 'Mis Activas', hint: 'En desarrollo o análisis', count: c.activas, icon: iconSvgs.active, iconCls: 'bg-emerald-50 text-emerald-700 border-emerald-200', fase: 'TODAS', filtro: 'ACTIVA' },
+          { title: 'Pausadas', hint: 'En espera operativa', count: c.pausadas, icon: iconSvgs.pause, iconCls: 'bg-slate-100 text-slate-700 border-slate-200', fase: 'TODAS', filtro: 'PAUSADA' },
+          { title: 'Mis Solicitadas', hint: 'Historial de reportes', count: c.misSolicitadas, icon: iconSvgs.list, iconCls: 'bg-slate-100 text-slate-700 border-slate-200', fase: 'TODAS', filtro: 'TODOS', solicitante: AppState.user.id }
         ]
       };
       const cards = cardsByRol[rol] || cardsByRol.DEFAULT;
@@ -246,13 +247,26 @@
       const p5sPct = Math.max(0, Math.min(100, Number(kpis.promedio5s) || 0));
       const p5sLabel = p5sPct >= 85 ? 'Nivel Óptimo' : p5sPct >= 65 ? 'En Rango' : 'Requiere Foco';
       const totalReg = sncData.hallazgos.length;
+      const traslados = sncData.trasladosPendientes || [];
+      const trasladosBannerHtml = (rol === 'GERENCIA' || rol === 'COORDINADOR') && traslados.length > 0
+        ? renderPendingTransfersSection(traslados)
+        : '';
+      const gerenciaTreeHtml = rol === 'GERENCIA'
+        ? renderGerenciaHierarchySection(sncData.hallazgos, kpis)
+        : rol === 'COORDINADOR'
+          ? renderCoordinatorHierarchySection(sncData.hallazgos, kpis)
+          : rol === 'LIDER'
+            ? renderLiderHierarchySection(sncData.hallazgos)
+            : rol === 'COLABORADOR'
+              ? renderColaboradorFocusSection(sncData.hallazgos, sncData.misActividades || [])
+              : '';
 
       container.innerHTML = `
         <section class="bg-white rounded-xl border border-slate-200 p-5 mb-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div class="min-w-0">
-            <p class=" text-[11px] font-semibold uppercase tracking-wider text-amber-800 mb-1">Panel Operativo · Control de Calidad</p>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-amber-800 mb-1">${rol === 'GERENCIA' ? 'Dirección Ejecutiva · Control Integral SGC' : 'Panel Operativo · Control de Calidad'}</p>
             <h1 class="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight">Hola, ${escapeHtml(AppState.user.nombre)}</h1>
-            <p class="text-xs text-slate-600 mt-1">Empresa: <strong class="text-slate-800">${escapeHtml(AppState.empresa.nombre)}</strong> · Rol activo: <span class=" font-bold text-amber-800">${escapeHtml(rol)}</span></p>
+            <p class="text-xs text-slate-600 mt-1">Empresa: <strong class="text-slate-800">${escapeHtml(AppState.empresa.nombre)}</strong> · Rol activo: <span class="font-bold text-amber-800">${escapeHtml(rol)}</span></p>
           </div>
           <button type="button" id="dashQuickCreateBtn"
             class="px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold rounded-lg text-sm shadow-sm transition inline-flex items-center justify-center gap-2 shrink-0 border border-amber-600/30">
@@ -263,12 +277,12 @@
 
         <section aria-label="Indicadores operativos por rol" class="mb-6">
           <div class="flex items-center justify-between mb-2.5">
-            <h2 class=" text-[11px] font-bold uppercase tracking-widest text-slate-600">Flujo de Atención Inmediata</h2>
-            <span class=" text-[11px] text-slate-600">${totalReg} ${totalReg === 1 ? 'registro' : 'registros'} en bandeja</span>
+            <h2 class="text-[11px] font-bold uppercase tracking-widest text-slate-600">Flujo de Atención Inmediata</h2>
+            <span class="text-[11px] text-slate-600"><span class="font-mono-code font-semibold text-slate-800">${totalReg}</span> ${totalReg === 1 ? 'registro' : 'registros'} en bandeja</span>
           </div>
           <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
             ${cards.map(card => `
-              <button type="button" data-dash-filter="${escapeHtml(card.filtro)}"
+              <button type="button" data-dash-filter="${escapeHtml(card.filtro)}" data-dash-fase="${escapeHtml(card.fase || 'TODAS')}" data-dash-solicitante="${escapeHtml(card.solicitante || '')}"
                 class="group text-left bg-white rounded-xl p-4 border border-slate-200 shadow-sm hover:shadow-md hover:border-slate-300 transition flex flex-col justify-between">
                 <div>
                   <div class="flex items-start justify-between gap-2">
@@ -296,13 +310,13 @@
             <div class="bg-slate-900 text-white rounded-xl border border-slate-800 p-5 shadow-md flex flex-col justify-between">
               <div>
                 <div class="flex items-center justify-between pb-2.5 border-b border-slate-800">
-                  <p class=" text-[11px] font-bold uppercase tracking-wider text-slate-300">Eficacia de Cierres</p>
-                  <span class=" text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">ISO 9001</span>
+                  <p class="text-[11px] font-bold uppercase tracking-wider text-slate-300">Eficacia de Cierres</p>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">ISO 9001</span>
                 </div>
                 <div class="mt-3 flex items-center justify-between gap-3">
                   <div>
                     <p class="text-3xl font-extrabold font-mono-code text-emerald-400">${efPct}%</p>
-                    <p class="text-xs text-slate-300 mt-1">${kpis.cerradas} cerradas de ${kpis.totalHallazgos}</p>
+                    <p class="text-xs text-slate-300 mt-1"><span class="font-mono-code">${kpis.cerradas}</span> cerradas de <span class="font-mono-code">${kpis.totalHallazgos}</span></p>
                   </div>
                   <div class="relative w-14 h-14 flex items-center justify-center shrink-0" aria-hidden="true">
                     <svg class="w-full h-full -rotate-90" viewBox="0 0 36 36">
@@ -322,8 +336,8 @@
             <div class="bg-slate-900 text-white rounded-xl border border-slate-800 p-5 shadow-md flex flex-col justify-between">
               <div>
                 <div class="flex items-center justify-between pb-2.5 border-b border-slate-800">
-                  <p class=" text-[11px] font-bold uppercase tracking-wider text-slate-300">Costo No Calidad</p>
-                  <span class=" text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">COPQ</span>
+                  <p class="text-[11px] font-bold uppercase tracking-wider text-slate-300">Costo No Calidad</p>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">COPQ</span>
                 </div>
                 <div class="mt-3">
                   <p class="text-3xl font-extrabold font-mono-code text-amber-400">$${Number(kpis.totalCosto || 0).toLocaleString()}</p>
@@ -339,17 +353,17 @@
             <button type="button" id="dashGoAudBtn" class="text-left bg-slate-900 text-white rounded-xl border border-slate-800 p-5 shadow-md hover:bg-slate-800/95 hover:border-slate-700 transition flex flex-col justify-between">
               <div class="w-full">
                 <div class="flex items-center justify-between pb-2.5 border-b border-slate-800">
-                  <span class=" text-[11px] font-bold uppercase tracking-wider text-slate-300">Promedio Global 5S</span>
-                  <span class=" text-[10px] font-bold px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/30">5S</span>
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-slate-300">Promedio Global 5S</span>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/30">5S</span>
                 </div>
                 <div class="mt-3 flex items-baseline justify-between gap-2">
                   <span class="text-3xl font-extrabold font-mono-code text-sky-400">${p5sPct}%</span>
-                  <span class=" text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-800 text-slate-200 border border-slate-700">${p5sLabel}</span>
+                  <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-800 text-slate-200 border border-slate-700">${p5sLabel}</span>
                 </div>
                 <div class="w-full bg-slate-800 h-1.5 rounded-full mt-2.5 overflow-hidden">
                   <div class="bg-sky-400 h-1.5 rounded-full" style="width: ${p5sPct}%"></div>
                 </div>
-                <span class="block text-xs text-slate-300 mt-2">${kpis.totalAuditorias} auditorías finalizadas</span>
+                <span class="block text-xs text-slate-300 mt-2"><span class="font-mono-code">${kpis.totalAuditorias}</span> auditorías finalizadas</span>
               </div>
               <div class="w-full mt-4 pt-2.5 border-t border-slate-800 flex items-center justify-between text-[11px] text-sky-300">
                 <span>Abrir módulo 5S</span>
@@ -359,13 +373,17 @@
           </div>
         </section>
 
+        ${trasladosBannerHtml}
+
+        ${gerenciaTreeHtml}
+
         <section class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
           <div class="px-5 py-4 bg-slate-50/80 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 class="font-bold text-slate-900 text-sm">Expedientes Recientes</h2>
               <p class="text-xs text-slate-600">Últimos hallazgos registrados con fase y estado SGC actual.</p>
             </div>
-            <button type="button" id="dashSeeAllBtn" class=" text-xs font-bold text-amber-800 hover:text-amber-900 px-3 py-1.5 rounded-lg border border-amber-200 bg-amber-50 hover:bg-amber-100 transition">Ver todos →</button>
+            <button type="button" id="dashSeeAllBtn" class="text-xs font-bold text-amber-800 hover:text-amber-900 px-3 py-1.5 rounded-lg border border-amber-200 bg-amber-50 hover:bg-amber-100 transition">Ver todos →</button>
           </div>
           ${sncData.hallazgos.length === 0 ? `
             <p class="text-sm text-slate-600 p-6">Aún no hay Salidas No Conformes registradas. Usa el botón <strong>+ Reportar NC / Mejora</strong> para crear la primera.</p>
@@ -380,7 +398,7 @@
                       <p class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(h.resumen_solicitud)}</p>
                     </div>
                     <p class="text-xs text-slate-600 mt-1">
-                      Área: <strong class="text-slate-700">${escapeHtml(getAreaName(h.area_asignada_id))}</strong> · Fase: <span class=" font-semibold text-slate-700">${escapeHtml(h.fase_actual)}</span>
+                      Área: <strong class="text-slate-700">${escapeHtml(getAreaName(h.area_asignada_id))}</strong> · Responsable: <strong class="text-slate-700">${escapeHtml(getUserName(h.responsable_actual_id))}</strong> · Fase: <span class="font-semibold text-slate-700">${escapeHtml(h.fase_actual)}</span>
                     </p>
                   </div>
                   <div class="shrink-0 self-start sm:self-center">
@@ -398,10 +416,17 @@
         SncUI.openCreateModal();
       });
       document.getElementById('dashGoAudBtn').addEventListener('click', () => navigateTo('auditorias'));
-      document.getElementById('dashSeeAllBtn').addEventListener('click', () => navigateTo('snc'));
+      document.getElementById('dashSeeAllBtn').addEventListener('click', () => {
+        SncUI.resetFilters();
+        navigateTo('snc');
+      });
       container.querySelectorAll('[data-dash-filter]').forEach(el => {
         el.addEventListener('click', () => {
-          SncUI.filter.estado = el.getAttribute('data-dash-filter');
+          SncUI.resetFilters();
+          SncUI.filter.fase = el.getAttribute('data-dash-fase') || 'TODAS';
+          SncUI.filter.estado = el.getAttribute('data-dash-filter') || 'TODOS';
+          const sol = el.getAttribute('data-dash-solicitante');
+          if (sol) SncUI.filter.solicitante = sol;
           navigateTo('snc');
         });
       });
@@ -411,9 +436,622 @@
           await SncUI.openDetail(hid);
         });
       });
+      bindGerenciaHierarchyEvents(container);
     } catch (err) {
       showToast(err.message, 'error');
+      container.innerHTML = `
+        <div class="bg-white rounded-xl border border-rose-200 p-6 text-center shadow-sm space-y-3">
+          <p class="text-sm font-bold text-rose-900">No se pudo cargar el tablero de calidad</p>
+          <p class="text-xs text-slate-600">${escapeHtml(err.message)}</p>
+          <button type="button" id="dashRetryBtn" class="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">Reintentar</button>
+        </div>
+      `;
+      const retryBtn = document.getElementById('dashRetryBtn');
+      if (retryBtn) retryBtn.addEventListener('click', () => renderDashboard(container));
     }
+  }
+
+  function renderColaboradorFocusSection(hallazgos, misActividades) {
+    const me = AppState.user;
+    const valid = hallazgos.filter(h => h.estado_actual !== 'ANULADA' && h.estado_actual !== 'CERRADA');
+    const misAsignadas = valid.filter(h => h.responsable_actual_id === me.id);
+    const pendingActs = (misActividades || []).filter(a => a.estado !== 'COMPLETADA');
+
+    return `
+      <section aria-labelledby="colabFocusHeading" class="mb-6 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 bg-slate-50/80 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 id="colabFocusHeading" class="font-bold text-slate-900 text-sm">Mi Espacio Operativo</h2>
+            <p class="text-xs text-slate-600">Actividades de planes de acción y expedientes asignados directamente a ti.</p>
+          </div>
+          <button type="button" data-hier-resp="${escapeHtml(me.id)}" data-hier-area="TODAS"
+            class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+            Ver mis asignadas →
+          </button>
+        </div>
+
+        <div class="p-4 grid grid-cols-1 lg:grid-cols-2 gap-4 bg-slate-50/40">
+          <div class="p-4 rounded-xl bg-white border border-slate-200 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-amber-800">Mis Actividades Pendientes / En Curso</span>
+              <span class="font-mono-code text-xs font-bold px-2 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-200">${pendingActs.length}</span>
+            </div>
+            ${pendingActs.length === 0 ? `
+              <p class="text-xs text-slate-600">No tienes actividades pendientes en planes de acción.</p>
+            ` : `
+              <div class="space-y-2">
+                ${pendingActs.slice(0, 5).map(a => `
+                  <button type="button" data-dash-open="${escapeHtml(a.hallazgo_id)}"
+                    class="w-full text-left p-2.5 rounded-lg bg-slate-50 hover:bg-amber-50 border border-slate-200 hover:border-amber-300 transition flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-1.5">
+                        <span class="font-mono-code text-[11px] font-bold text-slate-900">${escapeHtml(a.consecutivo)}</span>
+                        <span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-white border border-slate-200 text-slate-700">${escapeHtml(a.estado)}</span>
+                      </div>
+                      <p class="text-xs text-slate-800 font-medium truncate mt-0.5">${escapeHtml(a.descripcion)}</p>
+                    </div>
+                    <span class="text-[11px] font-semibold text-amber-800 shrink-0">Abrir →</span>
+                  </button>
+                `).join('')}
+              </div>
+            `}
+          </div>
+
+          <div class="p-4 rounded-xl bg-white border border-slate-200 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-sky-900">Mis NC Asignadas</span>
+              <span class="font-mono-code text-xs font-bold px-2 py-0.5 rounded bg-sky-50 text-sky-900 border border-sky-200">${misAsignadas.length}</span>
+            </div>
+            ${misAsignadas.length === 0 ? `
+              <p class="text-xs text-slate-600">No tienes No Conformidades abiertas asignadas directamente.</p>
+            ` : `
+              <div class="space-y-2">
+                ${misAsignadas.slice(0, 5).map(h => `
+                  <button type="button" data-dash-open="${escapeHtml(h.id)}"
+                    class="w-full text-left p-2.5 rounded-lg bg-slate-50 hover:bg-sky-50 border border-slate-200 hover:border-sky-300 transition flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-1.5">
+                        <span class="font-mono-code text-[11px] font-bold text-slate-900">${escapeHtml(h.consecutivo)}</span>
+                        <span class="text-[10px] font-semibold uppercase text-slate-600">${escapeHtml(h.fase_actual)}</span>
+                      </div>
+                      <p class="text-xs text-slate-800 font-medium truncate mt-0.5">${escapeHtml(h.resumen_solicitud)}</p>
+                    </div>
+                    ${renderEstadoBadge(h.estado_actual)}
+                  </button>
+                `).join('')}
+              </div>
+            `}
+          </div>
+        </div>
+      </section>
+    `;
+  }
+
+  function renderLiderHierarchySection(hallazgos) {
+    const me = AppState.user;
+    const validHallazgos = hallazgos.filter(h => h.estado_actual !== 'ANULADA');
+    const cargos = AppState.cargos || [];
+    const subCargoIds = new Set();
+    if (me.cargo_id) {
+      getOrderedCargosHierarchy(cargos, me.cargo_id).forEach(({ cargo }) => {
+        if (cargo.id !== me.cargo_id) subCargoIds.add(cargo.id);
+      });
+    }
+    const subUsers = AppState.usuarios.filter(u => {
+      if (u.id === me.id) return false;
+      if (subCargoIds.size > 0) return Boolean(u.cargo_id && subCargoIds.has(u.cargo_id));
+      return u.rol === 'COLABORADOR' && u.area_id === me.area_id;
+    });
+    const subUserIds = new Set(subUsers.map(u => u.id));
+
+    const myItems = validHallazgos.filter(h =>
+      h.responsable_actual_id === me.id ||
+      (h.solicitante_id === me.id && !subUserIds.has(h.responsable_actual_id))
+    );
+    const myOpen = myItems.filter(h => h.estado_actual !== 'CERRADA');
+
+    return `
+      <section aria-labelledby="liderTreeHeading" class="mb-6 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 bg-slate-50/80 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 id="liderTreeHeading" class="font-bold text-slate-900 text-sm">Mis NC y Equipo bajo mi Cargo</h2>
+            <p class="text-xs text-slate-600">Seguimiento directo de tus expedientes y los de tus colaboradores en ${escapeHtml(getAreaName(me.area_id))}</p>
+          </div>
+          <button type="button" data-hier-area="${escapeHtml(me.area_id || 'TODAS')}"
+            class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+            Ver bandeja →
+          </button>
+        </div>
+
+        <div class="p-4 space-y-4 bg-slate-50/40">
+          <div class="p-4 rounded-xl bg-white border border-slate-200 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-amber-800">Mis No Conformidades</span>
+                <p class="text-xs text-slate-600">${myOpen.length} expediente(s) abierto(s) asignados a ti o solicitados por ti</p>
+              </div>
+              <button type="button" data-hier-resp="${escapeHtml(me.id)}" data-hier-area="TODAS"
+                class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-[11px] font-semibold transition">
+                Filtrar mis NC →
+              </button>
+            </div>
+            ${myOpen.length > 0 ? `
+              <div class="flex flex-wrap gap-1.5">
+                ${myOpen.slice(0, 6).map(h => `
+                  <button type="button" data-dash-open="${escapeHtml(h.id)}"
+                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-50 hover:bg-amber-50 border border-slate-200 hover:border-amber-300 text-xs transition">
+                    <span class="font-mono-code font-bold text-slate-900">${escapeHtml(h.consecutivo)}</span>
+                    <span class="text-[10px] font-semibold uppercase text-slate-600">${escapeHtml(h.fase_actual)}</span>
+                  </button>
+                `).join('')}
+              </div>
+            ` : '<p class="text-xs text-slate-500">No tienes NC abiertas asignadas en este momento.</p>'}
+          </div>
+
+          <div class="space-y-2">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Colaboradores bajo mi cargo (<span class="font-mono-code">${subUsers.length}</span>)</p>
+            ${subUsers.length === 0 ? `
+              <p class="text-xs text-slate-600 bg-white p-3.5 rounded-lg border border-slate-200">Aún no hay colaboradores asignados debajo de tu cargo en el organigrama.</p>
+            ` : subUsers.map(u => {
+              const uItems = validHallazgos.filter(h => h.responsable_actual_id === u.id);
+              const uOpen = uItems.filter(h => h.estado_actual !== 'CERRADA');
+              let pend = 0, ejec = 0, paus = 0;
+              uOpen.forEach(h => {
+                if (h.estado_actual === 'PAUSADA') paus++;
+                else if (h.estado_actual === 'ACTIVA') ejec++;
+                else if (h.estado_actual === 'PENDIENTE') pend++;
+              });
+              const cg = u.cargo_id ? cargos.find(c => c.id === u.cargo_id) : null;
+              return `
+                <div class="p-3 rounded-lg bg-white border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                  <div class="min-w-0 space-y-1.5">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="text-xs font-bold text-slate-900">${escapeHtml(u.nombre)}</span>
+                      <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded border bg-slate-100 text-slate-800 border-slate-200">${escapeHtml(cg ? cg.nombre : u.rol)}</span>
+                      ${uOpen.length === 0 ? '<span class="text-[11px] text-slate-500">Sin NC abiertas</span>' : ''}
+                    </div>
+                    ${uOpen.length > 0 ? `
+                      <div class="flex flex-wrap gap-1.5">
+                        ${uOpen.slice(0, 4).map(h => `
+                          <button type="button" data-dash-open="${escapeHtml(h.id)}"
+                            class="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-slate-50 hover:bg-amber-50 border border-slate-200 hover:border-amber-300 text-left transition">
+                            <span class="font-mono-code text-[11px] font-bold text-slate-900">${escapeHtml(h.consecutivo)}</span>
+                            <span class="text-[10px] font-semibold uppercase text-slate-600">${escapeHtml(h.fase_actual)}</span>
+                          </button>
+                        `).join('')}
+                      </div>
+                    ` : ''}
+                  </div>
+                  <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <div class="flex items-center gap-1.5 text-[11px]">
+                      <span class="px-2 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-200">Pend: <strong class="font-mono-code">${pend}</strong></span>
+                      <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-900 border border-emerald-200">Curso: <strong class="font-mono-code">${ejec}</strong></span>
+                      ${paus > 0 ? `<span class="px-2 py-0.5 rounded bg-purple-50 text-purple-900 border border-purple-200">Paus: <strong class="font-mono-code">${paus}</strong></span>` : ''}
+                    </div>
+                    <button type="button" data-hier-resp="${escapeHtml(u.id)}" data-hier-area="TODAS"
+                      class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-[11px] font-semibold transition">
+                      Ver sus NC →
+                    </button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      </section>
+    `;
+  }
+
+  function renderPendingTransfersSection(traslados) {
+    return `
+      <section aria-label="Solicitudes de traslado pendientes" class="mb-6 bg-amber-50/70 rounded-xl border border-amber-300 p-4 shadow-sm space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-amber-950">Solicitudes de Traslado Pendientes (<span class="font-mono-code">${traslados.length}</span>)</h2>
+            <p class="text-xs text-amber-900 mt-0.5">Requieren aprobación o rechazo desde Coordinación o Gerencia.</p>
+          </div>
+        </div>
+        <div class="space-y-2">
+          ${traslados.map(t => `
+            <div class="p-3 rounded-lg bg-white border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-mono-code text-xs font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-900 border border-slate-200">${escapeHtml(t.consecutivo)}</span>
+                  <span class="text-xs font-semibold text-slate-700">${escapeHtml(getAreaName(t.area_origen_id))} → <strong class="text-amber-900">${escapeHtml(getAreaName(t.area_destino_id))}</strong></span>
+                </div>
+                <p class="text-xs text-slate-800 font-medium mt-1 truncate">${escapeHtml(t.resumen_solicitud)}</p>
+                <p class="text-[11px] text-slate-600 mt-0.5">Solicitó: ${escapeHtml(getUserName(t.de_usuario_id))} · Motivo: ${escapeHtml(t.motivo)}</p>
+              </div>
+              <button type="button" data-dash-open="${escapeHtml(t.hallazgo_id)}"
+                class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shrink-0 transition">
+                Resolver traslado →
+              </button>
+            </div>
+          `).join('')}
+        </div>
+      </section>
+    `;
+  }
+
+  function renderCoordinatorHierarchySection(hallazgos, kpis) {
+    const myAreaId = AppState.user.area_id;
+    const subTree = getOrderedAreasHierarchy(AppState.areas, myAreaId);
+    const areaList = subTree.length > 0 ? subTree : AppState.areas.filter(a => a.id === myAreaId).map(a => ({ area: a, depth: 0 }));
+    const validHallazgos = hallazgos.filter(h => h.estado_actual !== 'ANULADA');
+    const prom5sMap = (kpis && kpis.prom5sPorArea) ? kpis.prom5sPorArea : {};
+
+    const renderTeamMember = (u, areaId, areaItems) => {
+      const mine = areaItems.filter(h => h.responsable_actual_id === u.id);
+      const openMine = mine.filter(h => h.estado_actual !== 'CERRADA');
+      let pend = 0, ejec = 0, paus = 0;
+      mine.forEach(h => {
+        if (h.estado_actual === 'CERRADA') return;
+        if (h.estado_actual === 'PAUSADA') paus++;
+        else if (h.estado_actual === 'ACTIVA') ejec++;
+        else if (h.estado_actual === 'PENDIENTE') pend++;
+      });
+      const rolColors = {
+        COORDINADOR: 'bg-sky-50 text-sky-900 border-sky-200',
+        LIDER: 'bg-amber-50 text-amber-900 border-amber-200',
+        COLABORADOR: 'bg-slate-100 text-slate-800 border-slate-200'
+      };
+      const rCls = rolColors[u.rol] || 'bg-slate-100 text-slate-700 border-slate-200';
+
+      return `
+        <div class="p-3 rounded-lg bg-white border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div class="min-w-0 space-y-1.5">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-xs font-bold text-slate-900">${escapeHtml(u.nombre)}</span>
+              <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded border ${rCls}">${escapeHtml(u.rol)}</span>
+              ${openMine.length === 0 ? '<span class="text-[11px] text-slate-500">Sin NC abiertas a su cargo</span>' : ''}
+            </div>
+            ${openMine.length > 0 ? `
+              <div class="flex flex-wrap gap-1.5">
+                ${openMine.slice(0, 4).map(h => `
+                  <button type="button" data-dash-open="${escapeHtml(h.id)}"
+                    class="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-slate-50 hover:bg-amber-50 border border-slate-200 hover:border-amber-300 text-left transition">
+                    <span class="font-mono-code text-[11px] font-bold text-slate-900">${escapeHtml(h.consecutivo)}</span>
+                    <span class="text-[10px] font-semibold uppercase text-slate-600">${escapeHtml(h.fase_actual)}</span>
+                  </button>
+                `).join('')}
+                ${openMine.length > 4 ? `<span class="font-mono-code text-[11px] text-slate-600 self-center">+${openMine.length - 4} más</span>` : ''}
+              </div>
+            ` : ''}
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <div class="flex items-center gap-1.5 text-[11px]">
+              <span class="px-2 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-200">Pend: <strong class="font-mono-code">${pend}</strong></span>
+              <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-900 border border-emerald-200">Curso: <strong class="font-mono-code">${ejec}</strong></span>
+              ${paus > 0 ? `<span class="px-2 py-0.5 rounded bg-purple-50 text-purple-900 border border-purple-200">Paus: <strong class="font-mono-code">${paus}</strong></span>` : ''}
+            </div>
+            <button type="button" data-hier-resp="${escapeHtml(u.id)}" data-hier-area="${escapeHtml(areaId)}"
+              class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-[11px] font-semibold transition">
+              Ver sus NC →
+            </button>
+          </div>
+        </div>
+      `;
+    };
+
+    const blocksHtml = areaList.map(({ area, depth }) => {
+      const areaItems = validHallazgos.filter(h => h.area_asignada_id === area.id);
+      const unassignedInArea = areaItems.filter(h => !h.responsable_actual_id && h.estado_actual !== 'CERRADA');
+      const areaUsers = AppState.usuarios.filter(u => u.area_id === area.id);
+      const coords = areaUsers.filter(u => u.rol === 'COORDINADOR');
+      const lideres = areaUsers.filter(u => u.rol === 'LIDER');
+      const colabs = areaUsers.filter(u => u.rol === 'COLABORADOR');
+      const a5s = prom5sMap[area.id];
+      const avg5s = a5s && a5s.count > 0 ? Math.round(a5s.sum / a5s.count) : null;
+      const indentPx = Math.min(depth, 3) * 14;
+
+      return `
+        <div style="margin-inline-start: ${indentPx}px;" class="p-4 rounded-xl bg-white border border-slate-200 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+            <div class="flex items-center gap-2">
+              ${depth > 0 ? '<span class="text-slate-400 font-bold" aria-hidden="true">↳</span>' : ''}
+              <h3 class="font-bold text-sm text-slate-900">${escapeHtml(area.nombre)}</h3>
+              ${avg5s !== null ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-sky-50 text-sky-900 border border-sky-200">5S: <strong class="font-mono-code">${avg5s}%</strong></span>` : ''}
+            </div>
+            <button type="button" data-hier-area="${escapeHtml(area.id)}"
+              class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+              Filtrar área →
+            </button>
+          </div>
+
+          ${unassignedInArea.length > 0 ? `
+            <div class="p-3 rounded-lg bg-amber-50/80 border border-amber-200 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-bold text-amber-950">Entrantes pendientes de responsable (<span class="font-mono-code">${unassignedInArea.length}</span>)</span>
+                <button type="button" data-hier-area="${escapeHtml(area.id)}" data-hier-resp="SIN_ASIGNAR"
+                  class="text-[11px] font-bold text-amber-900 underline hover:text-amber-950">Filtrar sin asignar →</button>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                ${unassignedInArea.map(h => `
+                  <button type="button" data-dash-open="${escapeHtml(h.id)}"
+                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white hover:bg-amber-100/60 border border-amber-300 text-xs transition">
+                    <span class="font-mono-code font-bold text-slate-900">${escapeHtml(h.consecutivo)}</span>
+                    <span class="text-slate-700 truncate max-w-[14rem]">${escapeHtml(h.resumen_solicitud)}</span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+          ${coords.length > 0 ? `
+            <div class="space-y-1.5">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Coordinación</p>
+              <div class="space-y-2">${coords.map(u => renderTeamMember(u, area.id, areaItems)).join('')}</div>
+            </div>
+          ` : ''}
+          ${lideres.length > 0 ? `
+            <div class="space-y-1.5 pl-3 border-l-2 border-slate-300">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Líderes Operativos</p>
+              <div class="space-y-2">${lideres.map(u => renderTeamMember(u, area.id, areaItems)).join('')}</div>
+            </div>
+          ` : ''}
+          ${colabs.length > 0 ? `
+            <div class="space-y-1.5 pl-6 border-l-2 border-slate-200">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Colaboradores</p>
+              <div class="space-y-2">${colabs.map(u => renderTeamMember(u, area.id, areaItems)).join('')}</div>
+            </div>
+          ` : ''}
+          ${areaUsers.length === 0 ? `<p class="text-xs text-slate-600">No hay integrantes operativos registrados en esta área.</p>` : ''}
+        </div>
+      `;
+    }).join('');
+
+    return `
+      <section aria-labelledby="coordTeamHeading" class="mb-6 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 bg-slate-50/80 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 id="coordTeamHeading" class="font-bold text-slate-900 text-sm">Equipo y Dependencias de mi Área: ${escapeHtml(getAreaName(myAreaId))}</h2>
+            <p class="text-xs text-slate-600">Visibilidad estricta sobre tu área y sub-áreas dependientes (Líderes → Colaboradores)</p>
+          </div>
+          <button type="button" data-hier-area="TODAS"
+            class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+            Ver toda mi bandeja →
+          </button>
+        </div>
+        <div class="p-4 space-y-3 bg-slate-50/40">
+          ${blocksHtml}
+        </div>
+      </section>
+    `;
+  }
+
+  function renderGerenciaHierarchySection(hallazgos, kpis) {
+    const validHallazgos = hallazgos.filter(h => h.estado_actual !== 'ANULADA');
+    const unassignedAreaList = validHallazgos.filter(h => !h.area_asignada_id && h.estado_actual !== 'CERRADA');
+    const prom5sMap = (kpis && kpis.prom5sPorArea) ? kpis.prom5sPorArea : {};
+    let firstOpened = false;
+
+    const chevronSvg = '<svg aria-hidden="true" class="signc-chevron w-4 h-4 text-slate-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>';
+
+    const summarizeList = (items) => {
+      const st = { pend: 0, ejec: 0, rev: 0, paus: 0, cerr: 0 };
+      items.forEach(h => {
+        if (h.estado_actual === 'CERRADA') st.cerr++;
+        else if (h.estado_actual === 'PAUSADA') st.paus++;
+        else if (h.fase_actual === 'REVISION' && h.estado_actual === 'ACTIVA') st.rev++;
+        else if (h.estado_actual === 'ACTIVA') st.ejec++;
+        else if (h.estado_actual === 'PENDIENTE') st.pend++;
+      });
+      return st;
+    };
+
+    const renderPersonRow = (u, areaId, areaItems) => {
+      const mine = areaItems.filter(h => h.responsable_actual_id === u.id);
+      const openMine = mine.filter(h => h.estado_actual !== 'CERRADA');
+      const st = summarizeList(mine);
+      const rolColors = {
+        COORDINADOR: 'bg-sky-50 text-sky-900 border-sky-200',
+        LIDER: 'bg-amber-50 text-amber-900 border-amber-200',
+        COLABORADOR: 'bg-slate-100 text-slate-800 border-slate-200'
+      };
+      const rCls = rolColors[u.rol] || 'bg-slate-100 text-slate-700 border-slate-200';
+
+      return `
+        <div class="p-3 rounded-lg bg-white border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div class="min-w-0 space-y-1.5">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-xs font-bold text-slate-900">${escapeHtml(u.nombre)}</span>
+              <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded border ${rCls}">${escapeHtml(u.rol)}</span>
+              ${openMine.length === 0 ? '<span class="text-[11px] text-slate-500">Sin NC abiertas a su cargo</span>' : ''}
+            </div>
+            ${openMine.length > 0 ? `
+              <div class="flex flex-wrap gap-1.5">
+                ${openMine.slice(0, 4).map(h => `
+                  <button type="button" data-dash-open="${escapeHtml(h.id)}"
+                    class="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-slate-50 hover:bg-amber-50 border border-slate-200 hover:border-amber-300 text-left transition">
+                    <span class="font-mono-code text-[11px] font-bold text-slate-900">${escapeHtml(h.consecutivo)}</span>
+                    <span class="text-[10px] font-semibold uppercase text-slate-600">${escapeHtml(h.fase_actual)}</span>
+                  </button>
+                `).join('')}
+                ${openMine.length > 4 ? `<span class="font-mono-code text-[11px] text-slate-600 self-center">+${openMine.length - 4} más</span>` : ''}
+              </div>
+            ` : ''}
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <div class="flex items-center gap-1.5 text-[11px]">
+              <span class="px-2 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-200">Pend: <strong class="font-mono-code">${st.pend}</strong></span>
+              <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-900 border border-emerald-200">Curso: <strong class="font-mono-code">${st.ejec}</strong></span>
+              <span class="px-2 py-0.5 rounded bg-sky-50 text-sky-900 border border-sky-200">Rev: <strong class="font-mono-code">${st.rev}</strong></span>
+              ${st.paus > 0 ? `<span class="px-2 py-0.5 rounded bg-purple-50 text-purple-900 border border-purple-200">Paus: <strong class="font-mono-code">${st.paus}</strong></span>` : ''}
+            </div>
+            <button type="button" data-hier-resp="${escapeHtml(u.id)}" data-hier-area="${escapeHtml(areaId)}"
+              class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-[11px] font-semibold transition">
+              Ver sus NC →
+            </button>
+          </div>
+        </div>
+      `;
+    };
+
+    const areasHtml = getOrderedAreasHierarchy(getAllowedAreasForUser()).map(({ area, depth }) => {
+      const areaItems = validHallazgos.filter(h => h.area_asignada_id === area.id);
+      const st = summarizeList(areaItems);
+      const openCount = st.pend + st.ejec + st.rev + st.paus;
+      const shouldOpen = !firstOpened && openCount > 0;
+      if (shouldOpen) firstOpened = true;
+
+      const areaUsers = AppState.usuarios.filter(u => u.area_id === area.id);
+      const coords = areaUsers.filter(u => u.rol === 'COORDINADOR');
+      const lideres = areaUsers.filter(u => u.rol === 'LIDER');
+      const colabs = areaUsers.filter(u => u.rol === 'COLABORADOR');
+      const unassignedInArea = areaItems.filter(h => !h.responsable_actual_id && h.estado_actual !== 'CERRADA');
+
+      const a5s = prom5sMap[area.id];
+      const avg5s = a5s && a5s.count > 0 ? Math.round(a5s.sum / a5s.count) : null;
+      const coordNames = coords.length > 0 ? coords.map(x => x.nombre).join(', ') : 'Sin coordinador asignado';
+      const indentPx = Math.min(depth, 4) * 16;
+
+      return `
+        <details style="margin-inline-start: ${indentPx}px;" class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden" ${shouldOpen ? 'open' : ''}>
+          <summary class="px-4 py-3.5 hover:bg-slate-50/80 transition flex flex-col md:flex-row md:items-center justify-between gap-3 select-none">
+            <span class="flex items-center gap-2.5 min-w-0">
+              ${chevronSvg}
+              ${depth > 0 ? '<span class="text-slate-400 font-bold" aria-hidden="true">↳</span>' : ''}
+              <span class="font-bold text-sm text-slate-900">${escapeHtml(area.nombre)}</span>
+              <span class="text-xs text-slate-600 truncate">· Coord: <strong class="font-semibold text-slate-800">${escapeHtml(coordNames)}</strong></span>
+              ${avg5s !== null ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-sky-50 text-sky-900 border border-sky-200 shrink-0">5S: <span class="font-mono-code font-bold">${avg5s}%</span></span>` : ''}
+            </span>
+            <span class="flex flex-wrap items-center gap-1.5 text-[11px] shrink-0">
+              <span class="px-2 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-200">Por aceptar: <strong class="font-mono-code">${st.pend}</strong></span>
+              <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-900 border border-emerald-200">En gestión: <strong class="font-mono-code">${st.ejec}</strong></span>
+              <span class="px-2 py-0.5 rounded bg-sky-50 text-sky-900 border border-sky-200">Por revisar: <strong class="font-mono-code">${st.rev}</strong></span>
+              <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">Cerradas: <strong class="font-mono-code">${st.cerr}</strong></span>
+            </span>
+          </summary>
+
+          <div class="p-4 bg-slate-50/70 border-t border-slate-200 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-200/80">
+              <p class="text-xs text-slate-600">Desglose jerárquico de expedientes asignados a <strong class="text-slate-900">${escapeHtml(area.nombre)}</strong></p>
+              <button type="button" data-hier-area="${escapeHtml(area.id)}"
+                class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+                Filtrar toda el área (${openCount} abiertas) →
+              </button>
+            </div>
+
+            ${unassignedInArea.length > 0 ? `
+              <div class="p-3 rounded-lg bg-amber-50/80 border border-amber-200 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="text-xs font-bold text-amber-950">Asignadas al área pendientes de responsable individual (<span class="font-mono-code">${unassignedInArea.length}</span>)</span>
+                  <button type="button" data-hier-area="${escapeHtml(area.id)}" data-hier-resp="SIN_ASIGNAR"
+                    class="text-[11px] font-bold text-amber-900 underline hover:text-amber-950">Ver en bandeja →</button>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                  ${unassignedInArea.map(h => `
+                    <button type="button" data-dash-open="${escapeHtml(h.id)}"
+                      class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white hover:bg-amber-100/60 border border-amber-300 text-xs transition">
+                      <span class="font-mono-code font-bold text-slate-900">${escapeHtml(h.consecutivo)}</span>
+                      <span class="text-slate-700 truncate max-w-[14rem]">${escapeHtml(h.resumen_solicitud)}</span>
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+            ` : ''}
+
+            <div class="space-y-3">
+              ${coords.length > 0 ? `
+                <div class="space-y-1.5">
+                  <p class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Coordinación de Área</p>
+                  <div class="space-y-2">${coords.map(u => renderPersonRow(u, area.id, areaItems)).join('')}</div>
+                </div>
+              ` : ''}
+
+              ${lideres.length > 0 ? `
+                <div class="space-y-1.5 pl-3 border-l-2 border-slate-300">
+                  <p class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Líderes Operativos</p>
+                  <div class="space-y-2">${lideres.map(u => renderPersonRow(u, area.id, areaItems)).join('')}</div>
+                </div>
+              ` : ''}
+
+              ${colabs.length > 0 ? `
+                <div class="space-y-1.5 pl-6 border-l-2 border-slate-200">
+                  <p class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Colaboradores</p>
+                  <div class="space-y-2">${colabs.map(u => renderPersonRow(u, area.id, areaItems)).join('')}</div>
+                </div>
+              ` : ''}
+
+              ${areaUsers.length === 0 ? `<p class="text-xs text-slate-600">No hay personal operativo registrado en esta área aún.</p>` : ''}
+            </div>
+          </div>
+        </details>
+      `;
+    }).join('');
+
+    return `
+      <section aria-labelledby="gerTreeHeading" class="mb-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          <div>
+            <h2 id="gerTreeHeading" class="text-[11px] font-bold uppercase tracking-widest text-slate-600">Supervisión Jerárquica por Área y Cargo</h2>
+            <p class="text-xs text-slate-600 mt-0.5">Monitoreo en cascada: Área → Coordinador → Líderes → Colaboradores</p>
+          </div>
+          <button type="button" id="gerToggleAllAreasBtn" aria-expanded="false"
+            class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">
+            Expandir todas las áreas
+          </button>
+        </div>
+
+        ${unassignedAreaList.length > 0 ? `
+          <div class="mb-3 p-3.5 rounded-xl bg-amber-50 border border-amber-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <p class="text-xs font-bold text-amber-950">Hay <span class="font-mono-code">${unassignedAreaList.length}</span> solicitud(es) nueva(s) sin área asignada</p>
+              <p class="text-xs text-amber-900 mt-0.5">Requieren designación de área responsable desde Gerencia o Coordinación.</p>
+            </div>
+            <button type="button" id="gerGoUnassignedBtn"
+              class="px-3.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold border border-amber-600/30 shrink-0 transition">
+              Asignar solicitudes →
+            </button>
+          </div>
+        ` : ''}
+
+        <div id="gerAreasAccordion" class="signc-accordion space-y-2.5">
+          ${areasHtml}
+        </div>
+      </section>
+    `;
+  }
+
+  function bindGerenciaHierarchyEvents(container) {
+    const acc = container.querySelector('#gerAreasAccordion');
+    const toggleBtn = container.querySelector('#gerToggleAllAreasBtn');
+    if (acc && toggleBtn) {
+      const syncBtnState = () => {
+        const items = Array.from(acc.querySelectorAll(':scope > details'));
+        const allOpen = items.length > 0 && items.every(d => d.open);
+        toggleBtn.setAttribute('aria-expanded', String(allOpen));
+        toggleBtn.textContent = allOpen ? 'Contraer todas las áreas' : 'Expandir todas las áreas';
+      };
+      syncBtnState();
+      toggleBtn.addEventListener('click', () => {
+        const expand = toggleBtn.getAttribute('aria-expanded') !== 'true';
+        acc.querySelectorAll(':scope > details').forEach(d => { d.open = expand; });
+        syncBtnState();
+      });
+      acc.addEventListener('toggle', syncBtnState, { capture: true });
+    }
+
+    const unassBtn = container.querySelector('#gerGoUnassignedBtn');
+    if (unassBtn) {
+      unassBtn.addEventListener('click', () => {
+        SncUI.resetFilters();
+        SncUI.filter.fase = 'SOLICITUD';
+        SncUI.filter.estado = 'PENDIENTE';
+        navigateTo('snc');
+      });
+    }
+
+    container.querySelectorAll('[data-hier-area]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        SncUI.resetFilters();
+        SncUI.filter.area = btn.getAttribute('data-hier-area') || 'TODAS';
+        const resp = btn.getAttribute('data-hier-resp');
+        if (resp) SncUI.filter.responsable = resp;
+        navigateTo('snc');
+      });
+    });
   }
 
   function renderFutureRoadmap() {

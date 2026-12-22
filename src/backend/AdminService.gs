@@ -118,11 +118,14 @@ function adminSaveArea(payload) {
     var empExists = repoGetAll(SHEETS.EMPRESAS).some(function(e) { return e.id === payload.empresa_id; });
     if (!empExists) throw new Error('La empresa especificada no existe.');
 
+    ensureSheetColumn_(SHEETS.AREAS, 'area_padre_id');
+    var parentId = validateAreaParent_(payload.empresa_id, payload.id || '', payload.area_padre_id || '');
     var reqTec = payload.requiere_datos_tecnicos === true || String(payload.requiere_datos_tecnicos).toUpperCase() === 'TRUE';
     var activa = payload.activa !== false && String(payload.activa).toUpperCase() !== 'FALSE';
     if (payload.id) {
       return repoUpdateById(SHEETS.AREAS, payload.id, {
         nombre: String(payload.nombre).trim(),
+        area_padre_id: parentId,
         requiere_datos_tecnicos: reqTec,
         activa: activa
       }, payload.empresa_id);
@@ -131,6 +134,7 @@ function adminSaveArea(payload) {
       id: generateId('ARE'),
       empresa_id: payload.empresa_id,
       nombre: String(payload.nombre).trim(),
+      area_padre_id: parentId,
       requiere_datos_tecnicos: reqTec,
       activa: true
     });

@@ -201,3 +201,39 @@ function repoLogHistorial(entry) {
   };
   return repoInsert(SHEETS.HISTORIAL, record);
 }
+
+/**
+ * Garantiza de forma idempotente que una columna exista en el encabezado (fila 1) de una hoja.
+ * Útil para evolucionar esquemas sin romper hojas existentes.
+ * @param {string} sheetName
+ * @param {string} columnName
+ */
+function ensureSheetColumn_(sheetName, columnName) {
+  var ss = getDbSpreadsheet();
+  var sheet = ss.getSheetByName(sheetName);
+  if (!sheet) return;
+  var lastCol = Math.max(1, sheet.getLastColumn());
+  var headers = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(function(h) { return String(h).trim(); });
+  if (headers.indexOf(columnName) === -1) {
+    var nextCol = headers.length + 1;
+    var cell = sheet.getRange(1, nextCol);
+    cell.setValue(columnName);
+    cell.setFontWeight('bold');
+  }
+}
+
+/**
+ * Garantiza de forma idempotente que la pestaña ORG_Cargos y la columna USR_Usuarios.cargo_id existan.
+ */
+function ensureOrgCargosSchema_() {
+  var ss = getDbSpreadsheet();
+  if (!ss.getSheetByName(SHEETS.CARGOS)) {
+    var sh = ss.insertSheet(SHEETS.CARGOS);
+    var hdrs = ['id', 'empresa_id', 'area_id', 'rol', 'nombre', 'cargo_padre_id', 'activo'];
+    sh.getRange(1, 1, 1, hdrs.length).setValues([hdrs]);
+    sh.getRange(1, 1, 1, hdrs.length).setFontWeight('bold');
+    sh.setFrozenRows(1);
+  }
+  ensureSheetColumn_(SHEETS.USUARIOS, 'cargo_id');
+  ensureSheetColumn_(SHEETS.USUARIOS, 'debe_cambiar_password');
+}

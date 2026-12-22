@@ -12,6 +12,7 @@ var SHEETS = {
   EMPRESAS: 'EMP_Empresas',
   AREAS: 'ARE_Areas',
   PROCESOS: 'PRO_Procesos',
+  CARGOS: 'ORG_Cargos',
   USUARIOS: 'USR_Usuarios',
   CATALOGOS: 'CFG_Catalogos',
   EVIDENCIAS: 'EVI_Evidencias',

@@ -1,6 +1,6 @@
 <script>
   const CompanyAdminUI = {
-    data: { empresa: {}, areas: [], procesos: [], usuarios: [], catalogos: [], plantillas: [], criterios: [] },
+    data: { empresa: {}, areas: [], procesos: [], cargos: [], usuarios: [], catalogos: [], plantillas: [], criterios: [] },
     currentSection: 'resumen',
     selectedAreaId: null,
     selectedPlantillaId: null,
@@ -30,6 +30,7 @@
           this.renderEstructura(container);
         } else if (act === 'modal-area') this.openAreaModal(id || undefined);
         else if (act === 'modal-proceso') this.openProcesoModal(id || undefined);
+        else if (act === 'modal-cargo') this.openCargoModal(id || undefined);
         else if (act === 'modal-usuario') this.openUsuarioModal(id || undefined);
         else if (act === 'set-cat-tab') {
           this.catSubTab = btn.getAttribute('data-tab');
@@ -179,7 +180,10 @@
     },
 
     renderEstructura(container) {
-      const areas = this.data.areas;
+      const ordered = getOrderedAreasHierarchy(this.data.areas);
+      const areas = ordered.map(x => x.area);
+      const areaNameById = {};
+      this.data.areas.forEach(a => { areaNameById[a.id] = a.nombre; });
       const selArea = areas.find(a => a.id === this.selectedAreaId) || areas[0];
       if (selArea) this.selectedAreaId = selArea.id;
       const procesos = selArea ? this.data.procesos.filter(p => p.area_id === selArea.id) : [];
@@ -189,7 +193,7 @@
           <div>
             <p class="text-[11px] font-semibold uppercase tracking-wider text-amber-800 mb-1">Estructura Operativa</p>
             <h1 class="text-xl md:text-2xl font-extrabold text-slate-900 tracking-tight">Áreas y Procesos</h1>
-            <p class="text-xs text-slate-600 mt-0.5">Configura las áreas funcionales de tu empresa y sus procesos internos.</p>
+            <p class="text-xs text-slate-600 mt-0.5">Configura las áreas funcionales, sus dependencias jerárquicas y procesos internos.</p>
           </div>
           <button type="button" data-cadm-action="modal-area" class="px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold rounded-lg text-sm shadow-sm transition shrink-0">
             + Nueva Área
@@ -199,16 +203,19 @@
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           <div class="lg:col-span-5 space-y-3">
             <h2 class="text-xs font-bold uppercase tracking-wider text-slate-600 px-1">Áreas de la Empresa (${areas.length})</h2>
-            ${areas.length === 0 ? '<div class="bg-white rounded-xl border border-slate-200 p-6 text-xs text-slate-600">Aún no hay áreas registradas.</div>' : areas.map(a => {
+            ${ordered.length === 0 ? '<div class="bg-white rounded-xl border border-slate-200 p-6 text-xs text-slate-600">Aún no hay áreas registradas.</div>' : ordered.map(({ area: a, depth }) => {
               const selected = selArea && a.id === selArea.id;
               const act = this.isTrue(a.activa);
               const nProc = this.data.procesos.filter(p => p.area_id === a.id).length;
+              const parentName = a.area_padre_id && areaNameById[a.area_padre_id] ? areaNameById[a.area_padre_id] : '';
+              const indentPx = Math.min(depth, 4) * 14;
               return `
-                <article class="bg-white rounded-xl p-4 border-2 transition ${selected ? 'border-amber-500 shadow-md' : 'border-slate-200'}">
+                <article style="margin-inline-start: ${indentPx}px;" class="bg-white rounded-xl p-4 border-2 transition ${selected ? 'border-amber-500 shadow-md' : 'border-slate-200'}">
                   <div class="flex items-start justify-between gap-2">
                     <div>
                       <span class="font-mono-code text-[11px] font-semibold text-slate-600">${escapeHtml(a.id)}</span>
-                      <h3 class="font-bold text-slate-900 text-sm mt-0.5">${escapeHtml(a.nombre)}</h3>
+                      <h3 class="font-bold text-slate-900 text-sm mt-0.5">${depth > 0 ? '<span class="text-slate-400 mr-1" aria-hidden="true">↳</span>' : ''}${escapeHtml(a.nombre)}</h3>
+                      ${parentName ? `<p class="text-[11px] text-slate-600 mt-0.5">Depende de: <strong class="text-slate-800">${escapeHtml(parentName)}</strong></p>` : '<p class="text-[11px] text-slate-500 mt-0.5">Nivel raíz</p>'}
                       ${this.isTrue(a.requiere_datos_tecnicos) ? '<span class="inline-block mt-1 text-[10px] px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-semibold">Exige Datos Técnicos Producción</span>' : ''}
                     </div>
                     <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase border ${act ? 'bg-emerald-50 text-emerald-900 border-emerald-200' : 'bg-slate-100 text-slate-600 border-slate-200'}">${act ? 'Activa' : 'Inactiva'}</span>
@@ -251,7 +258,150 @@
             ` : ''}
           </div>
         </div>
+
+        <section class="mt-6 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 bg-slate-50/80 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-amber-800">Organigrama Universal de Empresa</p>
+              <h2 class="text-base font-bold text-slate-900">Cargos y Dependencias Jerárquicas</h2>
+              <p class="text-xs text-slate-600">Define cada cargo con su Área, Rol y Cargo Superior del que depende (ej. Gerencia General → Gerencia Ventas y Operaciones → Coordinador Producción → Líder Chapa → Operario).</p>
+            </div>
+            <button type="button" data-cadm-action="modal-cargo" class="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition shrink-0">
+              + Nuevo Cargo
+            </button>
+          </div>
+          <div class="p-5">
+            ${this.renderCargosTree(areaNameById)}
+          </div>
+        </section>
       `;
+    },
+
+    renderCargosTree(areaNameById) {
+      const orderedCargos = getOrderedCargosHierarchy(this.data.cargos || []);
+      if (orderedCargos.length === 0) {
+        return '<p class="text-xs text-slate-600">Aún no hay cargos creados en el organigrama. Crea primero la Gerencia General (sin dependencia) y luego los cargos inferiores.</p>';
+      }
+      const cargoById = {};
+      (this.data.cargos || []).forEach(c => { cargoById[c.id] = c; });
+      const roleColors = {
+        GERENCIA: 'bg-slate-900 text-amber-300 border-slate-800',
+        COORDINADOR: 'bg-sky-50 text-sky-900 border-sky-200',
+        LIDER: 'bg-amber-50 text-amber-900 border-amber-200',
+        COLABORADOR: 'bg-slate-100 text-slate-800 border-slate-200'
+      };
+      return `
+        <div class="space-y-2">
+          ${orderedCargos.map(({ cargo: c, depth }) => {
+            const act = this.isTrue(c.activo);
+            const parent = c.cargo_padre_id && cargoById[c.cargo_padre_id] ? cargoById[c.cargo_padre_id].nombre : '';
+            const areaName = areaNameById[c.area_id] || '—';
+            const usersInCargo = (this.data.usuarios || []).filter(u => u.cargo_id === c.id).length;
+            const indentPx = Math.min(depth, 5) * 18;
+            return `
+              <div style="margin-inline-start: ${indentPx}px;" class="p-3 rounded-xl border border-slate-200 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    ${depth > 0 ? '<span class="text-slate-400 font-bold" aria-hidden="true">↳</span>' : ''}
+                    <span class="font-bold text-sm text-slate-900">${escapeHtml(c.nombre)}</span>
+                    <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded border ${roleColors[c.rol] || 'bg-slate-100 text-slate-700 border-slate-200'}">${escapeHtml(c.rol)}</span>
+                    <span class="text-[11px] font-semibold text-slate-700">Área: ${escapeHtml(areaName)}</span>
+                    ${!act ? '<span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-rose-50 text-rose-800 border border-rose-200">Inactivo</span>' : ''}
+                  </div>
+                  <p class="text-xs text-slate-600 mt-1">
+                    ${parent ? `Depende de: <strong class="text-slate-800">${escapeHtml(parent)}</strong>` : '<strong class="text-amber-800">Cabeza principal (sin dependencia)</strong>'}
+                    · <span class="font-mono-code font-semibold text-slate-800">${usersInCargo}</span> usuario(s) asignado(s)
+                  </p>
+                </div>
+                <button type="button" data-cadm-action="modal-cargo" data-id="${escapeHtml(c.id)}" aria-label="Editar cargo ${escapeHtml(c.nombre)}"
+                  class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 shrink-0 transition">
+                  Editar
+                </button>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    },
+
+    openCargoModal(id) {
+      const c = id ? (this.data.cargos || []).find(x => x.id === id) : { rol: 'COORDINADOR' };
+      const excludedIds = new Set();
+      if (id) {
+        getOrderedCargosHierarchy(this.data.cargos || [], id).forEach(x => excludedIds.add(x.cargo.id));
+      }
+      const roleRank = { GERENCIA: 1, COORDINADOR: 2, LIDER: 3, COLABORADOR: 4 };
+      const renderParentOptions = (selectedRol, currentParent) => {
+        const targetRank = roleRank[selectedRol] || 4;
+        const candidates = getOrderedCargosHierarchy(this.data.cargos || []).filter(x =>
+          !excludedIds.has(x.cargo.id) && (roleRank[x.cargo.rol] || 99) <= targetRank
+        );
+        const emptyOpt = selectedRol === 'GERENCIA'
+          ? '<option value="">-- Ninguna (Cabeza principal / Gerencia General) --</option>'
+          : '<option value="">-- Selecciona el cargo superior --</option>';
+        return emptyOpt + candidates.map(({ cargo: p, depth }) =>
+          `<option value="${escapeHtml(p.id)}" ${currentParent === p.id ? 'selected' : ''}>${'— '.repeat(depth)}${escapeHtml(p.nombre)} (${escapeHtml(p.rol)})</option>`
+        ).join('');
+      };
+
+      openAppDialog({
+        title: id ? 'Editar Cargo del Organigrama' : 'Nuevo Cargo del Organigrama',
+        bodyHtml: `
+          <form id="cadmCargoForm" class="p-6 space-y-4 text-sm">
+            <div class="grid sm:grid-cols-2 gap-3">
+              <div>
+                <label for="cadmCargoArea" class="block text-xs font-bold uppercase text-slate-700 mb-1">Área *</label>
+                <select id="cadmCargoArea" name="area_id" required class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50">
+                  ${this.data.areas.map(a => `<option value="${escapeHtml(a.id)}" ${c.area_id === a.id ? 'selected' : ''}>${escapeHtml(a.nombre)}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label for="cadmCargoRol" class="block text-xs font-bold uppercase text-slate-700 mb-1">Rol Jerárquico *</label>
+                <select id="cadmCargoRol" name="rol" required class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50">
+                  ${['GERENCIA', 'COORDINADOR', 'LIDER', 'COLABORADOR'].map(r => `<option value="${r}" ${c.rol === r ? 'selected' : ''}>${r}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            <div>
+              <label for="cadmCargoNombre" class="block text-xs font-bold uppercase text-slate-700 mb-1">Nombre del Cargo *</label>
+              <input id="cadmCargoNombre" name="nombre" required maxlength="120" value="${escapeHtml(c.nombre || '')}" placeholder="Ej. Coordinador de Producción / Líder de Chapa / Operario"
+                class="w-full px-3.5 py-2 rounded-lg border border-slate-300" />
+            </div>
+            <div>
+              <label for="cadmCargoPadre" class="block text-xs font-bold uppercase text-slate-700 mb-1">Depende de (Cargo Superior)</label>
+              <select id="cadmCargoPadre" name="cargo_padre_id" ${c.rol !== 'GERENCIA' ? 'required' : ''} class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50">
+                ${renderParentOptions(c.rol || 'COORDINADOR', c.cargo_padre_id || '')}
+              </select>
+            </div>
+            ${id ? `<label for="cadmCargoActivo" class="flex items-center gap-2 text-xs font-semibold"><input id="cadmCargoActivo" name="activo" type="checkbox" ${this.isTrue(c.activo) ? 'checked' : ''} /> Cargo activo</label>` : ''}
+            <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+              <button type="button" id="cadmCancelBtn" class="px-4 py-2 rounded-lg border border-slate-300 font-semibold">Cancelar</button>
+              <button type="submit" class="px-5 py-2 rounded-lg bg-amber-500 text-slate-950 font-bold">Guardar Cargo</button>
+            </div>
+          </form>
+        `,
+        onMount: (dlg) => {
+          const rolSel = dlg.querySelector('#cadmCargoRol');
+          const padreSel = dlg.querySelector('#cadmCargoPadre');
+          rolSel.addEventListener('change', () => {
+            const prev = padreSel.value;
+            padreSel.innerHTML = renderParentOptions(rolSel.value, prev);
+            padreSel.required = rolSel.value !== 'GERENCIA';
+          });
+          dlg.querySelector('#cadmCancelBtn').addEventListener('click', closeModal);
+          dlg.querySelector('#cadmCargoForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            this.runSave('apiCompanyAdminSaveCargo', {
+              id: id || undefined,
+              area_id: document.getElementById('cadmCargoArea').value,
+              rol: rolSel.value,
+              nombre: document.getElementById('cadmCargoNombre').value,
+              cargo_padre_id: padreSel.value,
+              activo: id ? document.getElementById('cadmCargoActivo').checked : true
+            });
+          });
+        }
+      });
     },
 
     renderUsuarios(container) {
@@ -368,7 +518,150 @@
             </table>
           </div>
         </div>
+
+        <section class="mt-6 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 bg-slate-50/80 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-amber-800">Organigrama Universal de Empresa</p>
+              <h2 class="text-base font-bold text-slate-900">Cargos y Dependencias Jerárquicas</h2>
+              <p class="text-xs text-slate-600">Define cada cargo con su Área, Rol y Cargo Superior del que depende (ej. Gerencia General → Gerencia Ventas y Operaciones → Coordinador Producción → Líder Chapa → Operario).</p>
+            </div>
+            <button type="button" data-cadm-action="modal-cargo" class="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition shrink-0">
+              + Nuevo Cargo
+            </button>
+          </div>
+          <div class="p-5">
+            ${this.renderCargosTree(areaNameById)}
+          </div>
+        </section>
       `;
+    },
+
+    renderCargosTree(areaNameById) {
+      const orderedCargos = getOrderedCargosHierarchy(this.data.cargos || []);
+      if (orderedCargos.length === 0) {
+        return '<p class="text-xs text-slate-600">Aún no hay cargos creados en el organigrama. Crea primero la Gerencia General (sin dependencia) y luego los cargos inferiores.</p>';
+      }
+      const cargoById = {};
+      (this.data.cargos || []).forEach(c => { cargoById[c.id] = c; });
+      const roleColors = {
+        GERENCIA: 'bg-slate-900 text-amber-300 border-slate-800',
+        COORDINADOR: 'bg-sky-50 text-sky-900 border-sky-200',
+        LIDER: 'bg-amber-50 text-amber-900 border-amber-200',
+        COLABORADOR: 'bg-slate-100 text-slate-800 border-slate-200'
+      };
+      return `
+        <div class="space-y-2">
+          ${orderedCargos.map(({ cargo: c, depth }) => {
+            const act = this.isTrue(c.activo);
+            const parent = c.cargo_padre_id && cargoById[c.cargo_padre_id] ? cargoById[c.cargo_padre_id].nombre : '';
+            const areaName = areaNameById[c.area_id] || '—';
+            const usersInCargo = (this.data.usuarios || []).filter(u => u.cargo_id === c.id).length;
+            const indentPx = Math.min(depth, 5) * 18;
+            return `
+              <div style="margin-inline-start: ${indentPx}px;" class="p-3 rounded-xl border border-slate-200 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    ${depth > 0 ? '<span class="text-slate-400 font-bold" aria-hidden="true">↳</span>' : ''}
+                    <span class="font-bold text-sm text-slate-900">${escapeHtml(c.nombre)}</span>
+                    <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded border ${roleColors[c.rol] || 'bg-slate-100 text-slate-700 border-slate-200'}">${escapeHtml(c.rol)}</span>
+                    <span class="text-[11px] font-semibold text-slate-700">Área: ${escapeHtml(areaName)}</span>
+                    ${!act ? '<span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-rose-50 text-rose-800 border border-rose-200">Inactivo</span>' : ''}
+                  </div>
+                  <p class="text-xs text-slate-600 mt-1">
+                    ${parent ? `Depende de: <strong class="text-slate-800">${escapeHtml(parent)}</strong>` : '<strong class="text-amber-800">Cabeza principal (sin dependencia)</strong>'}
+                    · <span class="font-mono-code font-semibold text-slate-800">${usersInCargo}</span> usuario(s) asignado(s)
+                  </p>
+                </div>
+                <button type="button" data-cadm-action="modal-cargo" data-id="${escapeHtml(c.id)}" aria-label="Editar cargo ${escapeHtml(c.nombre)}"
+                  class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 shrink-0 transition">
+                  Editar
+                </button>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    },
+
+    openCargoModal(id) {
+      const c = id ? (this.data.cargos || []).find(x => x.id === id) : { rol: 'COORDINADOR' };
+      const excludedIds = new Set();
+      if (id) {
+        getOrderedCargosHierarchy(this.data.cargos || [], id).forEach(x => excludedIds.add(x.cargo.id));
+      }
+      const roleRank = { GERENCIA: 1, COORDINADOR: 2, LIDER: 3, COLABORADOR: 4 };
+      const renderParentOptions = (selectedRol, currentParent) => {
+        const targetRank = roleRank[selectedRol] || 4;
+        const candidates = getOrderedCargosHierarchy(this.data.cargos || []).filter(x =>
+          !excludedIds.has(x.cargo.id) && (roleRank[x.cargo.rol] || 99) <= targetRank
+        );
+        const emptyOpt = selectedRol === 'GERENCIA'
+          ? '<option value="">-- Ninguna (Cabeza principal / Gerencia General) --</option>'
+          : '<option value="">-- Selecciona el cargo superior --</option>';
+        return emptyOpt + candidates.map(({ cargo: p, depth }) =>
+          `<option value="${escapeHtml(p.id)}" ${currentParent === p.id ? 'selected' : ''}>${'— '.repeat(depth)}${escapeHtml(p.nombre)} (${escapeHtml(p.rol)})</option>`
+        ).join('');
+      };
+
+      openAppDialog({
+        title: id ? 'Editar Cargo del Organigrama' : 'Nuevo Cargo del Organigrama',
+        bodyHtml: `
+          <form id="cadmCargoForm" class="p-6 space-y-4 text-sm">
+            <div class="grid sm:grid-cols-2 gap-3">
+              <div>
+                <label for="cadmCargoArea" class="block text-xs font-bold uppercase text-slate-700 mb-1">Área *</label>
+                <select id="cadmCargoArea" name="area_id" required class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50">
+                  ${this.data.areas.map(a => `<option value="${escapeHtml(a.id)}" ${c.area_id === a.id ? 'selected' : ''}>${escapeHtml(a.nombre)}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label for="cadmCargoRol" class="block text-xs font-bold uppercase text-slate-700 mb-1">Rol Jerárquico *</label>
+                <select id="cadmCargoRol" name="rol" required class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50">
+                  ${['GERENCIA', 'COORDINADOR', 'LIDER', 'COLABORADOR'].map(r => `<option value="${r}" ${c.rol === r ? 'selected' : ''}>${r}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            <div>
+              <label for="cadmCargoNombre" class="block text-xs font-bold uppercase text-slate-700 mb-1">Nombre del Cargo *</label>
+              <input id="cadmCargoNombre" name="nombre" required maxlength="120" value="${escapeHtml(c.nombre || '')}" placeholder="Ej. Coordinador de Producción / Líder de Chapa / Operario"
+                class="w-full px-3.5 py-2 rounded-lg border border-slate-300" />
+            </div>
+            <div>
+              <label for="cadmCargoPadre" class="block text-xs font-bold uppercase text-slate-700 mb-1">Depende de (Cargo Superior)</label>
+              <select id="cadmCargoPadre" name="cargo_padre_id" ${c.rol !== 'GERENCIA' ? 'required' : ''} class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50">
+                ${renderParentOptions(c.rol || 'COORDINADOR', c.cargo_padre_id || '')}
+              </select>
+            </div>
+            ${id ? `<label for="cadmCargoActivo" class="flex items-center gap-2 text-xs font-semibold"><input id="cadmCargoActivo" name="activo" type="checkbox" ${this.isTrue(c.activo) ? 'checked' : ''} /> Cargo activo</label>` : ''}
+            <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+              <button type="button" id="cadmCancelBtn" class="px-4 py-2 rounded-lg border border-slate-300 font-semibold">Cancelar</button>
+              <button type="submit" class="px-5 py-2 rounded-lg bg-amber-500 text-slate-950 font-bold">Guardar Cargo</button>
+            </div>
+          </form>
+        `,
+        onMount: (dlg) => {
+          const rolSel = dlg.querySelector('#cadmCargoRol');
+          const padreSel = dlg.querySelector('#cadmCargoPadre');
+          rolSel.addEventListener('change', () => {
+            const prev = padreSel.value;
+            padreSel.innerHTML = renderParentOptions(rolSel.value, prev);
+            padreSel.required = rolSel.value !== 'GERENCIA';
+          });
+          dlg.querySelector('#cadmCancelBtn').addEventListener('click', closeModal);
+          dlg.querySelector('#cadmCargoForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            this.runSave('apiCompanyAdminSaveCargo', {
+              id: id || undefined,
+              area_id: document.getElementById('cadmCargoArea').value,
+              rol: rolSel.value,
+              nombre: document.getElementById('cadmCargoNombre').value,
+              cargo_padre_id: padreSel.value,
+              activo: id ? document.getElementById('cadmCargoActivo').checked : true
+            });
+          });
+        }
+      });
     },
 
     renderCatalogosY5s(container) {
@@ -501,6 +794,13 @@
 
     openAreaModal(id) {
       const a = id ? this.data.areas.find(x => x.id === id) : {};
+      const excludedIds = new Set();
+      if (id) {
+        getOrderedAreasHierarchy(this.data.areas, id).forEach(x => excludedIds.add(x.area.id));
+      }
+      const parentOptions = getOrderedAreasHierarchy(this.data.areas)
+        .filter(x => !excludedIds.has(x.area.id));
+
       openAppDialog({
         title: id ? 'Editar Área' : 'Nueva Área',
         bodyHtml: `
@@ -508,6 +808,13 @@
             <div>
               <label for="cadmAreaNombre" class="block text-xs font-bold uppercase text-slate-700 mb-1">Nombre del Área *</label>
               <input id="cadmAreaNombre" name="nombre" required maxlength="120" value="${escapeHtml(a.nombre || '')}" class="w-full px-3.5 py-2 rounded-lg border border-slate-300" />
+            </div>
+            <div>
+              <label for="cadmAreaPadre" class="block text-xs font-bold uppercase text-slate-700 mb-1">Depende de (Área Superior / Gerencia)</label>
+              <select id="cadmAreaPadre" name="area_padre_id" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 text-slate-900">
+                <option value="">-- Ninguna (Nivel raíz / Cabeza) --</option>
+                ${parentOptions.map(({ area: pa, depth }) => `<option value="${escapeHtml(pa.id)}" ${a.area_padre_id === pa.id ? 'selected' : ''}>${'— '.repeat(depth)}${escapeHtml(pa.nombre)}</option>`).join('')}
+              </select>
             </div>
             <label for="cadmAreaTec" class="flex items-center gap-2 text-xs font-semibold text-slate-700">
               <input id="cadmAreaTec" name="requiere_datos_tecnicos" type="checkbox" ${this.isTrue(a.requiere_datos_tecnicos) ? 'checked' : ''} />
@@ -527,6 +834,7 @@
             this.runSave('apiCompanyAdminSaveArea', {
               id: id || undefined,
               nombre: document.getElementById('cadmAreaNombre').value,
+              area_padre_id: document.getElementById('cadmAreaPadre').value,
               requiere_datos_tecnicos: document.getElementById('cadmAreaTec').checked,
               activa: id ? document.getElementById('cadmAreaActiva').checked : true
             }, (res) => { this.selectedAreaId = res.id; });
@@ -574,8 +882,12 @@
     },
 
     openUsuarioModal(id) {
-      const u = id ? this.data.usuarios.find(x => x.id === id) : { rol: 'COLABORADOR' };
+      const u = id ? this.data.usuarios.find(x => x.id === id) : { rol: 'COLABORADOR', cargo_id: '' };
       const isSelf = id && id === AppState.user.id;
+      const orderedCargos = getOrderedCargosHierarchy(this.data.cargos || []).filter(x => this.isTrue(x.cargo.activo));
+      const areaNameById = {};
+      this.data.areas.forEach(a => { areaNameById[a.id] = a.nombre; });
+
       openAppDialog({
         title: id ? 'Editar Usuario de Empresa' : 'Nuevo Usuario de Empresa',
         bodyHtml: `
@@ -590,6 +902,16 @@
                 <input id="cadmUsrLogin" name="usuario" autocomplete="username" spellcheck="false" autocorrect="off" autocapitalize="none" required maxlength="80" value="${escapeHtml(u.usuario || '')}" class="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono-code" />
               </div>
             </div>
+            ${orderedCargos.length > 0 && !isSelf ? `
+              <div>
+                <label for="cadmUsrCargo" class="block text-xs font-bold uppercase text-slate-700 mb-1">Cargo en el Organigrama (Recomendado)</label>
+                <select id="cadmUsrCargo" name="cargo_id" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-amber-50/40">
+                  <option value="">-- Sin cargo de organigrama (asignación manual) --</option>
+                  ${orderedCargos.map(({ cargo: cg, depth }) => `<option value="${escapeHtml(cg.id)}" ${u.cargo_id === cg.id ? 'selected' : ''}>${'— '.repeat(depth)}${escapeHtml(cg.nombre)} · ${escapeHtml(areaNameById[cg.area_id] || '')} (${escapeHtml(cg.rol)})</option>`).join('')}
+                </select>
+                <p class="text-[11px] text-slate-600 mt-1">Al seleccionar un cargo, el Área y el Rol se sincronizan automáticamente con su dependencia.</p>
+              </div>
+            ` : ''}
             <div class="grid sm:grid-cols-2 gap-3">
               <div>
                 <label for="cadmUsrRol" class="block text-xs font-bold uppercase text-slate-700 mb-1">Rol Jerárquico *</label>
@@ -620,6 +942,18 @@
           </form>
         `,
         onMount: (dlg) => {
+          const cargoSel = dlg.querySelector('#cadmUsrCargo');
+          const rolSel = dlg.querySelector('#cadmUsrRol');
+          const areaSel = dlg.querySelector('#cadmUsrArea');
+          if (cargoSel) {
+            cargoSel.addEventListener('change', () => {
+              const cg = (this.data.cargos || []).find(x => x.id === cargoSel.value);
+              if (cg) {
+                rolSel.value = cg.rol;
+                areaSel.value = cg.area_id;
+              }
+            });
+          }
           dlg.querySelector('#cadmCancelBtn').addEventListener('click', closeModal);
           const pwdInput = dlg.querySelector('#cadmUsrPass');
           const toggleBtn = dlg.querySelector('#cadmToggleUsrPwd');
@@ -636,8 +970,9 @@
               id: id || undefined,
               nombre: document.getElementById('cadmUsrNombre').value,
               usuario: document.getElementById('cadmUsrLogin').value,
-              rol: document.getElementById('cadmUsrRol').value,
-              area_id: document.getElementById('cadmUsrArea').value,
+              cargo_id: cargoSel ? cargoSel.value : '',
+              rol: rolSel.value,
+              area_id: areaSel.value,
               password: pwdInput.value || undefined,
               activo: activeEl ? activeEl.checked : true
             });

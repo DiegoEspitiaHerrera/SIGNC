@@ -46,7 +46,7 @@ stateDiagram-v2
 ## 2. Matriz de Permisos por Rol
 
 - **`ADMIN` (Global):** Opera exclusivamente en la consola de plataforma (`empresa_id = 'GLOBAL'`, sin área): Consola Global, Empresas y Estructura, Catálogos Globales y Salud BD/Logs. No participa en el flujo operativo de SNC ni Auditorías de una planta.
-- **`ADMIN_EMPRESA` (Configurador Local):** Opera exclusivamente en la consola de parametrización interna de su propia empresa (`user.empresa_id`, bloqueado en endpoints operativos de SNC/5S mediante `requireOperationalSession`): *Resumen de Empresa*, *Áreas y Procesos*, *Usuarios de mi Empresa* (con vista del árbol organizacional por área) y *Catálogos y Plantillas 5S* (lectura de catálogos globales + escritura solo en registros locales de su empresa).
+- **`ADMIN_EMPRESA` (Configurador Local):** Opera exclusivamente en la consola de parametrización interna de su propia empresa (`user.empresa_id`, bloqueado en endpoints operativos de SNC/5S mediante `requireOperationalSession`): *Resumen de Empresa*, *Áreas, Procesos y Organigrama de Cargos (`ORG_Cargos`)*, *Usuarios de mi Empresa* (vinculados a `cargo_id` con sincronización automática de `area_id` y `rol`) y *Catálogos y Plantillas 5S* (lectura de catálogos globales + escritura solo en registros locales de su empresa).
 - **Seguridad transversal de cuenta:** Todos los roles autenticados cuentan con la opción **Cambiar mi contraseña** (`apiChangeOwnPassword`), que exige validar la contraseña actual, actualiza el hash con `salt` nuevo y revoca otras sesiones activas manteniendo viva la actual.
 
 | Acción / Capacidad | `GERENCIA` | `COORDINADOR` | `LIDER` | `COLABORADOR` |
@@ -60,12 +60,21 @@ stateDiagram-v2
 | **Devolver a fase anterior** | ✅ (cualquiera, con motivo) | ✅ (su área, con motivo) | ❌ | ❌ |
 | **Revisar y Aprobar Cierre** | ✅ (exclusivo) | ❌ | ❌ | ❌ |
 | **Anular NC (con motivo)** | ✅ (cualquiera) | Solo las que él solicitó | Solo las que él solicitó | Solo las que él solicitó |
-| **Visibilidad jerárquica en cascada** | Todas las áreas y todos los cargos inferiores | Su área + sus `LIDER`es y `COLABORADOR`es | Sus propias NC + NC de `COLABORADOR`es de su misma `area_id` | Exclusivamente sus propias NC asignadas/solicitadas y actividades |
+| **Visibilidad jerárquica en cascada** | Todas las áreas (si no tiene `area_id`) o su sub-árbol de áreas (`area_padre_id`) | Su área y sub-áreas dependientes (`area_padre_id`); nunca ve NC ni auditorías de otras áreas | Sus propias NC + NC de `COLABORADOR`es de su misma `area_id` | Exclusivamente sus propias NC asignadas/solicitadas y actividades |
 
-### Tarjetas del Panel Principal por Rol
-- **Gerencia:** *Pendientes por Asignar*, *Pendientes por Revisar (Cierre)*, *Activas por Área*, *Pausadas / Vencidas*.
-- **Coordinador de Área:** *Por Aceptar (Entrantes)*, *Por Asignar en mi Área*, *Activas de mi Equipo*, *Mis Solicitadas*.
-- **Líder / Colaborador:** *Por Aceptar*, *Mis Activas en Desarrollo/Análisis*, *Solicitudes de Traslado*, *Mis Solicitadas*.
+### Tarjetas y Supervisión Jerárquica del Panel Principal por Rol
+- **Gerencia:**
+  - *Tarjetas exactas 1:1:* **Por Asignar** (`SOLICITUD` + `PENDIENTE`), **Por Revisar (Cierre)** (`REVISION` + `ACTIVA`), **Activas en Planta** (`ACTIVA`), **Pausadas** (`PAUSADA`).
+  - *Supervisión en cascada:* Acordeón interactivo **Área → Coordinador → Líderes → Colaboradores** en el Panel Principal y modo **Árbol por Área y Rol** en la bandeja de No Conformidades, más acciones de **Reasignación trazable**, **Corrección Inmediata** (`SNC_Correcciones`), **Anulación de Auditorías 5S** y **Aprobación de Cierre**.
+- **Coordinador de Área:**
+  - *Tarjetas exactas 1:1:* **Por Aceptar** (`ASIGNACION` + `PENDIENTE`), **Por Asignar** (`SOLICITUD` + `PENDIENTE`), **Activas de mi Área** (`ACTIVA`), **Mis Solicitadas** (`solicitante_id`).
+  - *Gestión de equipo y traslados:* Panel organizado **Equipo de mi Área (Líderes → Colaboradores)**, modal **Aceptar NC** con opción de *asumir o delegar* a un integrante de su área, botón **Reasignar** en su área y bandeja de resolución de **Solicitudes de Traslado** (`SOLICITAR_TRASLADO` / `RESOLVER_TRASLADO`).
+- **Líder:**
+  - *Tarjetas exactas:* **Por Aceptar** (`ASIGNACION` + `PENDIENTE`), **Mis Activas** (`ACTIVA`), **Pausadas** (`PAUSADA`), **Mis Solicitadas** (`solicitante_id`).
+  - *Supervisión en cascada:* Sección **"Mis NC y Equipo bajo mi Cargo"** en Panel Principal y bandeja (`Mis No Conformidades` vs. `NC de Colaboradores bajo mi cargo` según `ORG_Cargos`), actualización de actividades (`ACTUALIZAR_ACTIVIDAD`), solicitud de traslados (`SOLICITAR_TRASLADO`) y auditorías 5S de su área.
+- **Colaborador:**
+  - *Tarjetas exactas:* **Por Aceptar** (`ASIGNACION` + `PENDIENTE`), **Mis Activas** (`ACTIVA`), **Pausadas** (`PAUSADA`), **Mis Solicitadas** (`solicitante_id`).
+  - *Foco operativo propio:* Panel **Mi Espacio Operativo** con sus **Actividades Pendientes / En Curso** (`SNC_Actividades` donde es responsable) y sus **NC Asignadas**, capacidad de reportar NC/OM, solicitar traslados (`SOLICITAR_TRASLADO`), actualizar sus actividades (`ACTUALIZAR_ACTIVIDAD`) y consultar resultados de Auditorías 5S de su área en modo solo lectura.
 
 ---
 

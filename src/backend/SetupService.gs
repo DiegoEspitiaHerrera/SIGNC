@@ -7,9 +7,10 @@
 
 var SHEET_SCHEMAS = {
   EMP_Empresas: ['id', 'nombre', 'nit', 'activa', 'creado_en'],
-  ARE_Areas: ['id', 'empresa_id', 'nombre', 'requiere_datos_tecnicos', 'activa'],
+  ARE_Areas: ['id', 'empresa_id', 'nombre', 'area_padre_id', 'requiere_datos_tecnicos', 'activa'],
   PRO_Procesos: ['id', 'empresa_id', 'area_id', 'nombre', 'activo'],
-  USR_Usuarios: ['id', 'empresa_id', 'area_id', 'nombre', 'usuario', 'password_hash', 'rol', 'activo', 'debe_cambiar_password'],
+  ORG_Cargos: ['id', 'empresa_id', 'area_id', 'rol', 'nombre', 'cargo_padre_id', 'activo'],
+  USR_Usuarios: ['id', 'empresa_id', 'area_id', 'cargo_id', 'nombre', 'usuario', 'password_hash', 'rol', 'activo', 'debe_cambiar_password'],
   CFG_Catalogos: ['id', 'empresa_id', 'modulo', 'grupo', 'valor', 'activo'],
   EVI_Evidencias: ['id', 'empresa_id', 'modulo', 'entidad_tipo', 'entidad_id', 'nombre_archivo', 'drive_file_id', 'url', 'subido_por_id', 'creado_en'],
   HIS_Historial: ['id', 'empresa_id', 'modulo', 'entidad_id', 'evento', 'fase_anterior', 'fase_nueva', 'estado_anterior', 'estado_nuevo', 'usuario_id', 'motivo', 'creado_en'],
@@ -83,6 +84,7 @@ function setupInicial() {
   seedInitialData_(credenciales);
   ensureGlobalAdmin_(credenciales);
   ensureCompanyAdminSeed_(credenciales);
+  ensureOrgCargosSeed_();
   logTemporaryCredentials_(credenciales);
 
   return {
@@ -176,12 +178,62 @@ function ensureCompanyAdminSeed_(credenciales) {
     id: 'USR-ADM-EMP01',
     empresa_id: empId,
     area_id: '',
+    cargo_id: '',
     nombre: 'Administrador Empresa',
     usuario: 'admin.empresa',
     password_hash: issueTemporaryPassword_(credenciales, 'admin.empresa'),
     rol: ROLES.ADMIN_EMPRESA,
     activo: true,
     debe_cambiar_password: true
+  });
+}
+
+/**
+ * Garantiza de forma idempotente un organigrama inicial de cargos (ORG_Cargos) para EMP-01.
+ */
+function ensureOrgCargosSeed_() {
+  var empresas = repoGetAll(SHEETS.EMPRESAS);
+  if (empresas.length === 0) return;
+  var empId = empresas[0].id;
+  var existingCargos = repoGetByEmpresa(SHEETS.CARGOS, empId);
+  if (existingCargos.length > 0) return;
+
+  var areas = repoGetByEmpresa(SHEETS.AREAS, empId);
+  var areaGer = areas.filter(function(a) { return String(a.nombre).toLowerCase().indexOf('gerencia') !== -1; })[0];
+  if (!areaGer) {
+    areaGer = {
+      id: 'ARE-GER',
+      empresa_id: empId,
+      nombre: 'Gerencia',
+      area_padre_id: '',
+      requiere_datos_tecnicos: false,
+      activa: true
+    };
+    repoInsert(SHEETS.AREAS, areaGer);
+  }
+
+  var cargos = [
+    { id: 'CRG-GER-GEN', empresa_id: empId, area_id: areaGer.id, rol: ROLES.GERENCIA, nombre: 'Gerencia General', cargo_padre_id: '', activo: true },
+    { id: 'CRG-COORD-PROD', empresa_id: empId, area_id: 'ARE-PROD', rol: ROLES.COORDINADOR, nombre: 'Coordinador de Producción', cargo_padre_id: 'CRG-GER-GEN', activo: true },
+    { id: 'CRG-COORD-CAL', empresa_id: empId, area_id: 'ARE-CAL', rol: ROLES.COORDINADOR, nombre: 'Coordinador de Calidad', cargo_padre_id: 'CRG-GER-GEN', activo: true },
+    { id: 'CRG-LID-PROD', empresa_id: empId, area_id: 'ARE-PROD', rol: ROLES.LIDER, nombre: 'Líder de Planta', cargo_padre_id: 'CRG-COORD-PROD', activo: true },
+    { id: 'CRG-COL-PROD', empresa_id: empId, area_id: 'ARE-PROD', rol: ROLES.COLABORADOR, nombre: 'Operario de Planta', cargo_padre_id: 'CRG-LID-PROD', activo: true }
+  ];
+  cargos.forEach(function(c) { repoInsert(SHEETS.CARGOS, c); });
+
+  var users = repoGetByEmpresa(SHEETS.USUARIOS, empId);
+  users.forEach(function(u) {
+    if (u.cargo_id) return;
+    var cid = '';
+    if (u.rol === ROLES.GERENCIA) cid = 'CRG-GER-GEN';
+    else if (u.rol === ROLES.COORDINADOR && u.area_id === 'ARE-PROD') cid = 'CRG-COORD-PROD';
+    else if (u.rol === ROLES.COORDINADOR && u.area_id === 'ARE-CAL') cid = 'CRG-COORD-CAL';
+    else if (u.rol === ROLES.LIDER && u.area_id === 'ARE-PROD') cid = 'CRG-LID-PROD';
+    if (cid) {
+      var patch = { cargo_id: cid };
+      if (u.rol === ROLES.GERENCIA) patch.area_id = areaGer.id;
+      repoUpdateById(SHEETS.USUARIOS, u.id, patch, empId);
+    }
   });
 }
 
@@ -236,10 +288,10 @@ function seedInitialData_(credenciales) {
   });
 
   var areas = [
-    { id: 'ARE-PROD', empresa_id: empId, nombre: 'Producción', requiere_datos_tecnicos: true, activa: true },
-    { id: 'ARE-COM', empresa_id: empId, nombre: 'Comercial', requiere_datos_tecnicos: false, activa: true },
-    { id: 'ARE-DIS', empresa_id: empId, nombre: 'Diseño', requiere_datos_tecnicos: false, activa: true },
-    { id: 'ARE-CAL', empresa_id: empId, nombre: 'Calidad', requiere_datos_tecnicos: false, activa: true }
+    { id: 'ARE-PROD', empresa_id: empId, nombre: 'Producción', area_padre_id: '', requiere_datos_tecnicos: true, activa: true },
+    { id: 'ARE-COM', empresa_id: empId, nombre: 'Comercial', area_padre_id: '', requiere_datos_tecnicos: false, activa: true },
+    { id: 'ARE-DIS', empresa_id: empId, nombre: 'Diseño', area_padre_id: '', requiere_datos_tecnicos: false, activa: true },
+    { id: 'ARE-CAL', empresa_id: empId, nombre: 'Calidad', area_padre_id: '', requiere_datos_tecnicos: false, activa: true }
   ];
   areas.forEach(function(a) { repoInsert(SHEETS.AREAS, a); });
 
@@ -259,7 +311,8 @@ function seedInitialData_(credenciales) {
     { id: 'USR-01', empresa_id: empId, area_id: 'ARE-CAL', nombre: 'Gerencia General', usuario: 'gerencia', rol: ROLES.GERENCIA, activo: true },
     { id: 'USR-02', empresa_id: empId, area_id: 'ARE-PROD', nombre: 'Coordinador Producción', usuario: 'coord.prod', rol: ROLES.COORDINADOR, activo: true },
     { id: 'USR-03', empresa_id: empId, area_id: 'ARE-CAL', nombre: 'Coordinador Calidad', usuario: 'coord.cal', rol: ROLES.COORDINADOR, activo: true },
-    { id: 'USR-04', empresa_id: empId, area_id: 'ARE-PROD', nombre: 'Líder Planta', usuario: 'lider.prod', rol: ROLES.LIDER, activo: true }
+    { id: 'USR-04', empresa_id: empId, area_id: 'ARE-PROD', nombre: 'Líder Planta', usuario: 'lider.prod', rol: ROLES.LIDER, activo: true },
+    { id: 'USR-05', empresa_id: empId, area_id: 'ARE-PROD', cargo_id: 'CRG-COL-PROD', nombre: 'Operario Planta', usuario: 'colab.prod', rol: ROLES.COLABORADOR, activo: true }
   ];
   usuarios.forEach(function(u) {
     u.password_hash = issueTemporaryPassword_(credenciales, u.usuario);

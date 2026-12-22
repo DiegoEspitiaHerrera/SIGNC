@@ -27,9 +27,11 @@ function nextAuditConsecutivo_(empresaId) {
  * Retorna plantillas activas y auditorías de la empresa.
  */
 function audGetDashboardData(user) {
+  var areaMap = getUserAllowedAreaMap_(user);
   var plantillas = repoGetByEmpresa(SHEETS.AUD_PLANTILLAS, user.empresa_id)
     .filter(function(p) { return p.activa !== false && String(p.activa).toUpperCase() !== 'FALSE'; });
-  var auditorias = repoGetByEmpresa(SHEETS.AUD_AUDITORIAS, user.empresa_id);
+  var auditorias = repoGetByEmpresa(SHEETS.AUD_AUDITORIAS, user.empresa_id)
+    .filter(function(a) { return areaMap === null || Boolean(areaMap[a.area_id]); });
   auditorias.sort(function(a, b) {
     return String(b.consecutivo || '').localeCompare(String(a.consecutivo || ''));
   });
@@ -40,7 +42,7 @@ function audGetDashboardData(user) {
  * Crea una nueva auditoría 5S en estado EN_CURSO.
  */
 function audCreate(user, payload) {
-  if ([ROLES.GERENCIA, ROLES.COORDINADOR, ROLES.LIDER, ROLES.ADMIN_EMPRESA].indexOf(user.rol) === -1) {
+  if ([ROLES.GERENCIA, ROLES.COORDINADOR, ROLES.LIDER].indexOf(user.rol) === -1) {
     throw new Error('No tienes permisos para iniciar auditorías.');
   }
   if (!payload || !payload.plantilla_id || !payload.area_id) {
@@ -53,8 +55,12 @@ function audCreate(user, payload) {
     if (!plt) throw new Error('Plantilla de auditoría inválida para tu empresa.');
 
     assertAreaInEmpresa_(user.empresa_id, payload.area_id, 'Área a auditar');
+    var areaMap = getUserAllowedAreaMap_(user);
+    if (areaMap !== null && !areaMap[payload.area_id]) {
+      throw new Error('No tienes permisos para crear auditorías en otra área fuera de tu alcance.');
+    }
     if (payload.responsable_area_id) {
-      assertUserInEmpresa_(user.empresa_id, payload.responsable_area_id, 'Responsable de área');
+      assertOperationalUserInEmpresa_(user.empresa_id, payload.responsable_area_id, 'Responsable de área');
     }
 
     var now = new Date().toISOString();
@@ -92,9 +98,13 @@ function audCreate(user, payload) {
  * Obtiene el detalle de una auditoría con criterios de su plantilla y respuestas.
  */
 function audGetDetail(user, auditoriaId) {
+  var areaMap = getUserAllowedAreaMap_(user);
   var all = repoGetByEmpresa(SHEETS.AUD_AUDITORIAS, user.empresa_id);
   var aud = all.filter(function(a) { return a.id === auditoriaId; })[0];
   if (!aud) throw new Error('Auditoría no encontrada.');
+  if (areaMap !== null && !areaMap[aud.area_id]) {
+    throw new Error('No tienes permisos para ver auditorías de otra área.');
+  }
 
   var criterios = repoGetAll(SHEETS.AUD_CRITERIOS)
     .filter(function(c) { return c.plantilla_id === aud.plantilla_id; })
@@ -122,9 +132,10 @@ function audFinalize(user, payload) {
       throw new Error('Esta auditoría ya fue finalizada.');
     }
 
+    var areaMap = getUserAllowedAreaMap_(user);
     var isAuthorized = user.id === aud.auditor_id ||
-      user.rol === ROLES.GERENCIA ||
-      (user.rol === ROLES.COORDINADOR && user.area_id === aud.area_id);
+      (user.rol === ROLES.GERENCIA && (areaMap === null || Boolean(areaMap[aud.area_id]))) ||
+      (user.rol === ROLES.COORDINADOR && areaMap && Boolean(areaMap[aud.area_id]));
     if (!isAuthorized) {
       throw new Error('Solo el auditor asignado, Coordinador del área o Gerencia pueden finalizar esta auditoría.');
     }
@@ -205,10 +216,65 @@ function audFinalize(user, payload) {
 }
 
 /**
+ * Anula una auditoría 5S conservando la trazabilidad en historial.
+ * GERENCIA puede anular auditorías EN_CURSO o FINALIZADA; Coordinador del área o auditor creador mientras esté EN_CURSO.
+ */
+function audAnnul(user, payload) {
+  if (!payload || !payload.auditoria_id) {
+    throw new Error('Identificador de auditoría requerido.');
+  }
+  var motivo = clipText_(payload.motivo || '', 1000);
+  if (!motivo) {
+    throw new Error('Debes indicar el motivo de anulación.');
+  }
+
+  return withScriptLock(function() {
+    var all = repoGetByEmpresa(SHEETS.AUD_AUDITORIAS, user.empresa_id);
+    var aud = all.filter(function(a) { return a.id === payload.auditoria_id; })[0];
+    if (!aud) throw new Error('Auditoría no encontrada.');
+    if (aud.estado === 'ANULADA') {
+      throw new Error('Esta auditoría ya se encuentra anulada.');
+    }
+
+    var areaMap = getUserAllowedAreaMap_(user);
+    var isGerencia = user.rol === ROLES.GERENCIA && (areaMap === null || Boolean(areaMap[aud.area_id]));
+    var isCoordArea = user.rol === ROLES.COORDINADOR && areaMap && Boolean(areaMap[aud.area_id]);
+    var isCreator = aud.auditor_id === user.id && (areaMap === null || Boolean(areaMap[aud.area_id]));
+
+    if (aud.estado === 'FINALIZADA' && !isGerencia) {
+      throw new Error('Solo Gerencia puede anular una auditoría ya finalizada.');
+    }
+    if (!isGerencia && !isCoordArea && !isCreator) {
+      throw new Error('No tienes permisos para anular esta auditoría.');
+    }
+
+    var upd = repoUpdateById(SHEETS.AUD_AUDITORIAS, aud.id, {
+      estado: 'ANULADA'
+    }, user.empresa_id);
+
+    repoLogHistorial({
+      empresa_id: user.empresa_id,
+      modulo: 'AUD',
+      entidad_id: aud.id,
+      evento: 'ANULACION',
+      estado_anterior: aud.estado,
+      estado_nuevo: 'ANULADA',
+      usuario_id: user.id,
+      motivo: motivo
+    });
+
+    return upd;
+  });
+}
+
+/**
  * Calcula KPIs consolidados de Calidad (M1 SNC + M2 Auditorías 5S) para la empresa.
  */
 function kpiGetSummary(user) {
-  var hallazgos = repoGetByEmpresa(SHEETS.SNC_HALLAZGOS, user.empresa_id);
+  var scope = getUserHierarchyScope_(user);
+  var areaMap = scope.isTopHead ? null : scope.allowedAreaMap;
+  var allHallazgos = repoGetByEmpresa(SHEETS.SNC_HALLAZGOS, user.empresa_id);
+  var hallazgos = allHallazgos.filter(function(h) { return canUserViewHallazgo_(user, h, scope); });
   var costos = repoGetAll(SHEETS.SNC_COSTOS);
   var hallazgoIds = {};
   hallazgos.forEach(function(h) { hallazgoIds[h.id] = true; });
@@ -232,7 +298,9 @@ function kpiGetSummary(user) {
   });
 
   var auditorias = repoGetByEmpresa(SHEETS.AUD_AUDITORIAS, user.empresa_id)
-    .filter(function(a) { return a.estado === 'FINALIZADA'; });
+    .filter(function(a) {
+      return a.estado === 'FINALIZADA' && (areaMap === null || Boolean(areaMap[a.area_id]));
+    });
   var sum5s = 0;
   var prom5sPorArea = {};
   auditorias.forEach(function(a) {

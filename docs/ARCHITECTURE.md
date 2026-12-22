@@ -5,7 +5,7 @@
 ## 1. Visión General y Stack (v1 — Entrada)
 - **Frontend:** Web App responsiva (HTML5 + CSS + JS) servida mediante `HtmlService` de Google Apps Script para operar en **computadores, tablets y celulares** (con `<dialog>` nativo, `popover="manual"` para notificaciones y utilidades compartidas en `CoreJs.html`).
 - **Backend:** Google Apps Script (`.gs`, runtime V8) comunicado vía `google.script.run`.
-- **Persistencia:** Google Sheets normalizado por pestañas con prefijo modular (`EMP_`, `ARE_`, `PRO_`, `USR_`, `CFG_`, `EVI_`, `HIS_`, `SNC_`, `AUD_`) con neutralización de Formula Injection (`CWE-1236`).
+- **Persistencia:** Google Sheets normalizado por pestañas con prefijo modular (`EMP_`, `ARE_`, `PRO_`, `ORG_Cargos`, `USR_`, `CFG_`, `EVI_`, `HIS_`, `SNC_`, `AUD_`) con neutralización de Formula Injection (`CWE-1236`).
 - **Almacenamiento de archivos:** Google Drive (`DriveApp`), validando MIME, extensión, magic bytes y tamaño (máx. 5 MB), referenciado en `EVI_Evidencias`.
 - **Despliegue:** `clasp` (v3.4.1 configurado en el entorno local) + Git/GitHub.
 

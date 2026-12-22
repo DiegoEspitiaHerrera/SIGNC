@@ -8,8 +8,9 @@
     --steel-800: #1e293b;
     --amber-500: #f59e0b;
     --amber-600: #d97706;
-    --surface-bg: #f4f6f9;
+    --surface-bg: #f5f6f8;
     --border-hairline: #e2e8f0;
+    --ease-out: cubic-bezier(0.2, 0.75, 0.3, 1);
   }
 
   html {
@@ -46,13 +47,311 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .bg-industrial-grid {
-    background-color: var(--steel-950);
-    background-image:
-      radial-gradient(circle at 50% 0%, rgba(245, 158, 11, 0.08), transparent 55%),
-      linear-gradient(to right, rgba(148, 163, 184, 0.07) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(148, 163, 184, 0.07) 1px, transparent 1px);
-    background-size: 100% 100%, 28px 28px, 28px 28px;
+  .signc-login {
+    background: var(--surface-bg);
+    color: var(--steel-900);
+  }
+
+  .signc-login-frame {
+    display: grid;
+    min-block-size: 100svh;
+  }
+
+  .signc-login-brand {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: clamp(2rem, 6vh, 5rem);
+    padding: clamp(1.5rem, 6vw, 6rem);
+    color: #f8fafc;
+    background: var(--steel-950);
+  }
+
+  .signc-wordmark {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 1.375rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+  }
+
+  .signc-brand-mark {
+    display: grid;
+    place-items: center;
+    inline-size: 2rem;
+    block-size: 2rem;
+    border: 1px solid var(--amber-500);
+  }
+
+  .signc-brand-mark span {
+    inline-size: 0.95rem;
+    block-size: 0.55rem;
+    border-inline-start: 2px solid var(--amber-500);
+    border-block-end: 2px solid var(--amber-500);
+    transform: translateY(-2px) rotate(-45deg);
+  }
+
+  .signc-login-title {
+    max-inline-size: 18ch;
+    font-size: clamp(2.1rem, 5vw, 4.5rem);
+    font-weight: 500;
+    letter-spacing: -0.04em;
+    line-height: 1.02;
+  }
+
+  .signc-login-title span {
+    display: block;
+    color: var(--amber-500);
+  }
+
+  .signc-login-modules {
+    display: grid;
+    gap: 0;
+    border-block-start: 1px solid #475569;
+    color: #cbd5e1;
+    font-size: 0.94rem;
+  }
+
+  .signc-login-modules li {
+    padding-block: 0.6rem;
+    border-block-end: 1px solid #475569;
+  }
+
+  .signc-login-panel {
+    align-self: center;
+    padding: clamp(1.5rem, 6vw, 6rem);
+  }
+
+  .signc-login-fields {
+    max-inline-size: 24rem;
+    margin-inline: auto;
+  }
+
+  @media (max-width: 767px) {
+    .signc-login-frame {
+      grid-template-rows: auto 1fr;
+    }
+
+    .signc-login-brand {
+      gap: 1.5rem;
+    }
+
+    .signc-login-panel {
+      align-self: start;
+      padding-block-start: 2rem;
+    }
+
+    .signc-login-modules {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.25rem 1rem;
+      padding-block-start: 0.75rem;
+      font-size: 0.8125rem;
+    }
+
+    .signc-login-modules li {
+      padding: 0;
+      border: 0;
+    }
+  }
+
+  .signc-login-heading {
+    margin-block-end: 2rem;
+    font-size: clamp(1.85rem, 3vw, 2.65rem);
+    font-weight: 600;
+    letter-spacing: -0.035em;
+    line-height: 1.1;
+  }
+
+  #loginForm input {
+    min-block-size: 3.125rem;
+    border-radius: 0.25rem;
+    border-color: #94a3b8;
+    background: #fff;
+    font-size: 1rem;
+    caret-color: var(--steel-900);
+  }
+
+  #loginForm input:focus {
+    border-color: var(--amber-600);
+    box-shadow: none;
+  }
+
+  #togglePwdBtn {
+    min-inline-size: 4rem;
+    min-block-size: 2.75rem;
+    right: 0.2rem;
+  }
+
+  #loginBtn {
+    min-block-size: 3.125rem;
+    border-radius: 0.25rem;
+    background: var(--steel-900);
+    transition: background-color 150ms var(--ease-out), transform 150ms var(--ease-out);
+  }
+
+  #loginBtn:enabled:hover {
+    background-color: var(--steel-800);
+  }
+
+  #loginBtn:enabled:active {
+    transform: scale(0.985);
+  }
+
+  #loginBtn:disabled {
+    opacity: 0.65;
+    cursor: wait;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .signc-brand-mark span {
+      animation: signc-check-in 250ms var(--ease-out);
+    }
+  }
+
+  @keyframes signc-check-in {
+    from { clip-path: inset(0 100% 0 0); }
+    to { clip-path: inset(0); }
+  }
+
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .nav-btn svg {
+      transition: transform 150ms var(--ease-out);
+    }
+
+    .nav-btn:hover svg {
+      transform: translateX(2px);
+    }
+  }
+
+  ::selection {
+    background-color: #fde68a;
+    color: var(--steel-950);
+  }
+
+  #mainContent {
+    padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .nav-btn {
+    border: 1px solid transparent;
+    transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out);
+  }
+
+  .nav-btn[aria-current="page"] {
+    border: 1px solid #475569;
+    box-shadow: none;
+  }
+
+  .nav-btn[aria-current="page"] svg {
+    color: #fbbf24;
+  }
+
+  #mainContent section:has(> #dashQuickCreateBtn) {
+    box-shadow: none;
+    padding: clamp(1rem, 3vw, 1.75rem);
+  }
+
+  #mainContent section:has(> #dashQuickCreateBtn) h1 {
+    font-size: clamp(1.5rem, 3vw, 2.25rem);
+    font-weight: 700;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+
+  #mainContent section:has(> #dashQuickCreateBtn) h1 + p {
+    margin-top: 0.625rem;
+    font-size: 0.875rem;
+  }
+
+  #mainContent section:has(> #dashQuickCreateBtn) h1 + p strong {
+    overflow-wrap: anywhere;
+  }
+
+  #mainContent section[aria-label^="Indicadores"] > :first-child {
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 1rem;
+  }
+
+  #mainContent section[aria-label^="Indicadores"] h2 {
+    color: var(--steel-900);
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    text-transform: none;
+  }
+
+  #mainContent section[aria-label="Indicadores ejecutivos de calidad"] .grid > * {
+    min-inline-size: 0;
+    box-shadow: none;
+  }
+
+  #mainContent section[aria-label="Indicadores ejecutivos de calidad"] .text-3xl,
+  [data-dash-filter] .text-3xl {
+    font-family: inherit;
+    font-size: clamp(1.625rem, 3vw, 2.25rem);
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    overflow-wrap: anywhere;
+  }
+
+  [data-dash-filter] {
+    padding: clamp(0.75rem, 1.5vw, 1rem);
+    min-inline-size: 0;
+    box-shadow: none;
+    transition: border-color 150ms var(--ease-out), background-color 150ms var(--ease-out);
+  }
+
+  [data-dash-filter] .uppercase {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: normal;
+    text-transform: none;
+    overflow-wrap: anywhere;
+  }
+
+  .signc-table-region thead th {
+    font-weight: 600;
+    text-transform: none;
+    letter-spacing: normal;
+  }
+
+  .signc-table-region tbody :is(th, td) {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .signc-table-region tbody tr:focus-within {
+    background-color: #fffbeb;
+  }
+
+  @media (min-width: 768px) and (max-width: 1099px) {
+    #mainContent section[aria-label="Indicadores ejecutivos de calidad"] > .grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .nav-btn-mobile {
+    min-block-size: 2.75rem;
+    min-inline-size: 0;
+  }
+
+  #topbarUserName {
+    max-inline-size: 10rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  @media (min-width: 768px) {
+    .signc-login-frame {
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    }
+
+    #mainContent {
+      padding-bottom: 2rem;
+    }
   }
 
   .visually-hidden {
@@ -142,6 +441,9 @@
   @keyframes spin { to { transform: rotate(360deg); } }
 
   @media (prefers-reduced-motion: reduce) {
+    #loginBtn:enabled:active {
+      transform: none;
+    }
     .spinner {
       animation: none;
       border-style: dashed;
@@ -224,6 +526,35 @@
   progress.signc-progress.good::-moz-progress-bar { background-color: #059669; }
   progress.signc-progress.danger::-webkit-progress-value,
   progress.signc-progress.danger::-moz-progress-bar { background-color: #e11d48; }
+
+  /* Native <details> / <summary> accordion styling */
+  .signc-accordion summary {
+    list-style: none;
+    cursor: pointer;
+  }
+  .signc-accordion summary::-webkit-details-marker {
+    display: none;
+  }
+  .signc-accordion .signc-chevron {
+    transform: rotate(-90deg);
+  }
+  .signc-accordion details[open] > summary .signc-chevron {
+    transform: rotate(0deg);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .signc-accordion .signc-chevron {
+      transition: transform 0.2s ease;
+    }
+    .signc-accordion details::details-content {
+      interpolate-size: allow-keywords;
+      overflow: clip;
+      contain: layout;
+      transition: block-size 0.22s ease-in-out, content-visibility 0.22s ease-in-out allow-discrete;
+    }
+    .signc-accordion details:not([open])::details-content {
+      block-size: 0;
+    }
+  }
 
   @media (forced-colors: active) {
     .nav-btn[aria-current="page"],
