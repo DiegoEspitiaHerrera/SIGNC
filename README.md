@@ -151,4 +151,5 @@ Requisitos: una cuenta de Google con la [API de Apps Script activada](https://sc
 ¿Te interesa implementar SIGNC en tu empresa o ver una demostración?
 
 - **Autor:** Diego Espitia Herrera
+- **Correo:** [diego.espitia.h@gmail.com](mailto:diego.espitia.h@gmail.com)
 - **GitHub:** [@DiegoEspitiaHerrera](https://github.com/DiegoEspitiaHerrera)
