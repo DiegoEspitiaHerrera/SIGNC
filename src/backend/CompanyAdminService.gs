@@ -310,6 +310,10 @@ function companyAdminSaveUsuario(user, payload) {
       };
       if (payload.password) {
         patch.password_hash = hashPassword(String(payload.password));
+        // Una clave asignada por el administrador a otra persona es temporal.
+        if (payload.id !== user.id) {
+          patch.debe_cambiar_password = true;
+        }
       }
       var updated = repoUpdateById(SHEETS.USUARIOS, payload.id, patch, user.empresa_id);
       if (payload.id !== user.id) {
@@ -331,7 +335,8 @@ function companyAdminSaveUsuario(user, payload) {
       usuario: normUser,
       password_hash: hashPassword(String(payload.password)),
       rol: finalRol,
-      activo: true
+      activo: true,
+      debe_cambiar_password: true
     };
     repoInsert(SHEETS.USUARIOS, record);
     var safe = Object.assign({}, record);

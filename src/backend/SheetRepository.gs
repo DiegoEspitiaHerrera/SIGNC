@@ -235,4 +235,5 @@ function ensureOrgCargosSchema_() {
     sh.setFrozenRows(1);
   }
   ensureSheetColumn_(SHEETS.USUARIOS, 'cargo_id');
+  ensureSheetColumn_(SHEETS.USUARIOS, 'debe_cambiar_password');
 }

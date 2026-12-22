@@ -95,6 +95,7 @@ erDiagram
 | `password_hash` | Texto | Hash SHA-256 + salt (nunca texto plano) |
 | `rol` | Enum | `ADMIN` (Global) \| `ADMIN_EMPRESA` \| `GERENCIA` \| `COORDINADOR` \| `LIDER` \| `COLABORADOR` |
 | `activo` | Booleano | `TRUE` / `FALSE` |
+| `debe_cambiar_password` | Booleano | `TRUE` si la contraseña es temporal (generada en `setupInicial` o asignada por un administrador). Mientras sea `TRUE`, el backend solo permite `apiChangeOwnPassword`; al cambiarla pasa a `FALSE`. |
 
 ### `CFG_Catalogos`
 | Columna | Tipo | Descripción |

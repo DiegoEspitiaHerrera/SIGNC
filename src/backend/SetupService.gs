@@ -1,6 +1,8 @@
 /**
  * Inicialización automática de la base de datos en Google Sheets, carpeta en Drive y datos semilla.
  * Ejecutar setupInicial() una sola vez desde el editor de Apps Script (o menú de despliegue).
+ * Las contraseñas temporales de los usuarios creados se muestran en el registro de ejecución
+ * (Ver > Registros) y cada usuario debe cambiarla en su primer ingreso.
  */
 
 var SHEET_SCHEMAS = {
@@ -8,7 +10,7 @@ var SHEET_SCHEMAS = {
   ARE_Areas: ['id', 'empresa_id', 'nombre', 'area_padre_id', 'requiere_datos_tecnicos', 'activa'],
   PRO_Procesos: ['id', 'empresa_id', 'area_id', 'nombre', 'activo'],
   ORG_Cargos: ['id', 'empresa_id', 'area_id', 'rol', 'nombre', 'cargo_padre_id', 'activo'],
-  USR_Usuarios: ['id', 'empresa_id', 'area_id', 'cargo_id', 'nombre', 'usuario', 'password_hash', 'rol', 'activo'],
+  USR_Usuarios: ['id', 'empresa_id', 'area_id', 'cargo_id', 'nombre', 'usuario', 'password_hash', 'rol', 'activo', 'debe_cambiar_password'],
   CFG_Catalogos: ['id', 'empresa_id', 'modulo', 'grupo', 'valor', 'activo'],
   EVI_Evidencias: ['id', 'empresa_id', 'modulo', 'entidad_tipo', 'entidad_id', 'nombre_archivo', 'drive_file_id', 'url', 'subido_por_id', 'creado_en'],
   HIS_Historial: ['id', 'empresa_id', 'modulo', 'entidad_id', 'evento', 'fase_anterior', 'fase_nueva', 'estado_anterior', 'estado_nuevo', 'usuario_id', 'motivo', 'creado_en'],
@@ -69,9 +71,7 @@ function setupInicial() {
       sheet.getRange(1, 1, 1, headers.length).setFontWeight('bold');
       sheet.setFrozenRows(1);
     } else {
-      for (var hIdx = 0; hIdx < headers.length; hIdx++) {
-        ensureSheetColumn_(name, headers[hIdx]);
-      }
+      ensureMissingHeaders_(sheet, headers);
     }
   }
 
@@ -80,22 +80,93 @@ function setupInicial() {
     ss.deleteSheet(defaultSheet);
   }
 
-  seedInitialData_();
-  ensureGlobalAdmin_();
-  ensureCompanyAdminSeed_();
+  var credenciales = [];
+  seedInitialData_(credenciales);
+  ensureGlobalAdmin_(credenciales);
+  ensureCompanyAdminSeed_(credenciales);
   ensureOrgCargosSeed_();
+  logTemporaryCredentials_(credenciales);
 
   return {
     spreadsheetId: ssId,
     spreadsheetUrl: ss.getUrl(),
-    driveFolderId: driveId
+    driveFolderId: driveId,
+    credencialesTemporales: credenciales
   };
+}
+
+/**
+ * Agrega al final de la fila 1 las columnas del esquema que aún no existen en una hoja ya creada
+ * (migración no destructiva: el repositorio mapea por nombre de encabezado, no por posición).
+ * @param {GoogleAppsScript.Spreadsheet.Sheet} sheet
+ * @param {Array<string>} headers
+ */
+function ensureMissingHeaders_(sheet, headers) {
+  var lastCol = sheet.getLastColumn();
+  var current = lastCol > 0
+    ? sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(function(h) { return String(h).trim(); })
+    : [];
+  var missing = headers.filter(function(h) { return current.indexOf(h) === -1; });
+  if (missing.length === 0) return;
+  var range = sheet.getRange(1, lastCol + 1, 1, missing.length);
+  range.setValues([missing]);
+  range.setFontWeight('bold');
+}
+
+/**
+ * Genera una contraseña temporal aleatoria (16 caracteres, ~90 bits de entropía).
+ * Usa UUID v4 (SecureRandom en el runtime de Apps Script) como fuente de aleatoriedad
+ * y excluye caracteres ambiguos (0/O, 1/l/I).
+ * @return {string}
+ */
+function generateTemporaryPassword_() {
+  var alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+  var bytes = Utilities.computeDigest(
+    Utilities.DigestAlgorithm.SHA_256,
+    Utilities.getUuid() + Utilities.getUuid(),
+    Utilities.Charset.UTF_8
+  );
+  var out = '';
+  for (var i = 0; i < 16; i++) {
+    var b = bytes[i] < 0 ? bytes[i] + 256 : bytes[i];
+    out += alphabet.charAt(b % alphabet.length);
+  }
+  return out;
+}
+
+/**
+ * Crea la contraseña temporal de un usuario semilla y la registra para mostrarla una sola vez.
+ * @param {Array<Object>} credenciales acumulador { usuario, password }
+ * @param {string} usuario
+ * @return {string} hash listo para guardar en password_hash
+ */
+function issueTemporaryPassword_(credenciales, usuario) {
+  var plain = generateTemporaryPassword_();
+  credenciales.push({ usuario: usuario, password: plain });
+  return hashPassword(plain);
+}
+
+/**
+ * Muestra las credenciales temporales en el registro de ejecución del editor (solo visible para
+ * quien ejecuta setupInicial). Nunca se guardan en texto plano en Sheets ni en el código.
+ * @param {Array<Object>} credenciales
+ */
+function logTemporaryCredentials_(credenciales) {
+  if (!credenciales || credenciales.length === 0) {
+    Logger.log('setupInicial: no se crearon usuarios nuevos; no hay contraseñas temporales que mostrar.');
+    return;
+  }
+  var lines = credenciales.map(function(c) { return '  ' + c.usuario + '  →  ' + c.password; });
+  Logger.log(
+    'setupInicial: contraseñas temporales generadas (cópialas ahora, no se vuelven a mostrar).\n' +
+    'Cada usuario deberá cambiarla en su primer ingreso.\n' + lines.join('\n')
+  );
 }
 
 /**
  * Garantiza de forma idempotente que la primera empresa tenga un usuario ADMIN_EMPRESA de prueba.
  */
-function ensureCompanyAdminSeed_() {
+function ensureCompanyAdminSeed_(credenciales) {
   var empresas = repoGetAll(SHEETS.EMPRESAS);
   if (empresas.length === 0) return;
   var empId = empresas[0].id;
@@ -110,9 +181,10 @@ function ensureCompanyAdminSeed_() {
     cargo_id: '',
     nombre: 'Administrador Empresa',
     usuario: 'admin.empresa',
-    password_hash: hashPassword('Signc2026*'),
+    password_hash: issueTemporaryPassword_(credenciales, 'admin.empresa'),
     rol: ROLES.ADMIN_EMPRESA,
-    activo: true
+    activo: true,
+    debe_cambiar_password: true
   });
 }
 
@@ -168,7 +240,7 @@ function ensureOrgCargosSeed_() {
  * Garantiza que exista al menos un usuario Administrador Global (rol ADMIN).
  * Puede ejecutarse de forma segura incluso si ya hay datos en el Sheet.
  */
-function ensureGlobalAdmin_() {
+function ensureGlobalAdmin_(credenciales) {
   var users = repoGetAll(SHEETS.USUARIOS);
   var adminUser = null;
   for (var i = 0; i < users.length; i++) {
@@ -190,16 +262,17 @@ function ensureGlobalAdmin_() {
     area_id: '',
     nombre: 'Administrador Global',
     usuario: 'superadmin',
-    password_hash: hashPassword('Signc2026*'),
+    password_hash: issueTemporaryPassword_(credenciales, 'superadmin'),
     rol: ROLES.ADMIN,
-    activo: true
+    activo: true,
+    debe_cambiar_password: true
   });
 }
 
 /**
  * Inserta datos semilla iniciales únicamente si EMP_Empresas está vacía.
  */
-function seedInitialData_() {
+function seedInitialData_(credenciales) {
   var empresas = repoGetAll(SHEETS.EMPRESAS);
   if (empresas.length > 0) return;
 
@@ -231,14 +304,18 @@ function seedInitialData_() {
   ];
   procesos.forEach(function(p) { repoInsert(SHEETS.PROCESOS, p); });
 
-  // Usuarios iniciales (contraseña temporal: Signc2026* - cambiar tras primer ingreso)
-  var defaultHash = hashPassword('Signc2026*');
+  // Usuarios iniciales: cada uno recibe una contraseña temporal aleatoria distinta
+  // y queda obligado a cambiarla en su primer ingreso.
   var usuarios = [
-    { id: 'USR-01', empresa_id: empId, area_id: 'ARE-CAL', nombre: 'Gerencia General', usuario: 'gerencia', password_hash: defaultHash, rol: ROLES.GERENCIA, activo: true },
-    { id: 'USR-02', empresa_id: empId, area_id: 'ARE-PROD', nombre: 'Coordinador Producción', usuario: 'coord.prod', password_hash: defaultHash, rol: ROLES.COORDINADOR, activo: true },
-    { id: 'USR-03', empresa_id: empId, area_id: 'ARE-CAL', nombre: 'Coordinador Calidad', usuario: 'coord.cal', password_hash: defaultHash, rol: ROLES.COORDINADOR, activo: true },
-    { id: 'USR-04', empresa_id: empId, area_id: 'ARE-PROD', nombre: 'Líder Planta', usuario: 'lider.prod', password_hash: defaultHash, rol: ROLES.LIDER, activo: true }
+    { id: 'USR-01', empresa_id: empId, area_id: 'ARE-CAL', nombre: 'Gerencia General', usuario: 'gerencia', rol: ROLES.GERENCIA, activo: true },
+    { id: 'USR-02', empresa_id: empId, area_id: 'ARE-PROD', nombre: 'Coordinador Producción', usuario: 'coord.prod', rol: ROLES.COORDINADOR, activo: true },
+    { id: 'USR-03', empresa_id: empId, area_id: 'ARE-CAL', nombre: 'Coordinador Calidad', usuario: 'coord.cal', rol: ROLES.COORDINADOR, activo: true },
+    { id: 'USR-04', empresa_id: empId, area_id: 'ARE-PROD', nombre: 'Líder Planta', usuario: 'lider.prod', rol: ROLES.LIDER, activo: true }
   ];
+  usuarios.forEach(function(u) {
+    u.password_hash = issueTemporaryPassword_(credenciales, u.usuario);
+    u.debe_cambiar_password = true;
+  });
   usuarios.forEach(function(u) { repoInsert(SHEETS.USUARIOS, u); });
 
   var catalogos = [

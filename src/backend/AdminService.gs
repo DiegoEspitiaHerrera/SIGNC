@@ -215,6 +215,7 @@ function adminSaveUsuario(payload) {
       };
       if (payload.password) {
         patch.password_hash = hashPassword(String(payload.password));
+        patch.debe_cambiar_password = true;
       }
       var updated = repoUpdateById(SHEETS.USUARIOS, payload.id, patch, null, true);
       revokeUserSessions(payload.id);
@@ -233,7 +234,8 @@ function adminSaveUsuario(payload) {
       usuario: normUser,
       password_hash: hashPassword(String(payload.password)),
       rol: payload.rol,
-      activo: true
+      activo: true,
+      debe_cambiar_password: true
     };
     repoInsert(SHEETS.USUARIOS, record);
     var safe = Object.assign({}, record);
