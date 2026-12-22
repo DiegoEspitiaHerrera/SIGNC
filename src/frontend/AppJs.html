@@ -249,7 +249,9 @@
         ? renderGerenciaHierarchySection(sncData.hallazgos, kpis)
         : rol === 'COORDINADOR'
           ? renderCoordinatorHierarchySection(sncData.hallazgos, kpis)
-          : '';
+          : rol === 'LIDER'
+            ? renderLiderHierarchySection(sncData.hallazgos)
+            : '';
 
       container.innerHTML = `
         <section class="bg-white rounded-xl border border-slate-200 p-5 mb-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -439,6 +441,121 @@
       const retryBtn = document.getElementById('dashRetryBtn');
       if (retryBtn) retryBtn.addEventListener('click', () => renderDashboard(container));
     }
+  }
+
+  function renderLiderHierarchySection(hallazgos) {
+    const me = AppState.user;
+    const validHallazgos = hallazgos.filter(h => h.estado_actual !== 'ANULADA');
+    const cargos = AppState.cargos || [];
+    const subCargoIds = new Set();
+    if (me.cargo_id) {
+      getOrderedCargosHierarchy(cargos, me.cargo_id).forEach(({ cargo }) => {
+        if (cargo.id !== me.cargo_id) subCargoIds.add(cargo.id);
+      });
+    }
+    const subUsers = AppState.usuarios.filter(u => {
+      if (u.id === me.id) return false;
+      if (subCargoIds.size > 0) return Boolean(u.cargo_id && subCargoIds.has(u.cargo_id));
+      return u.rol === 'COLABORADOR' && u.area_id === me.area_id;
+    });
+    const subUserIds = new Set(subUsers.map(u => u.id));
+
+    const myItems = validHallazgos.filter(h =>
+      h.responsable_actual_id === me.id ||
+      (h.solicitante_id === me.id && !subUserIds.has(h.responsable_actual_id))
+    );
+    const myOpen = myItems.filter(h => h.estado_actual !== 'CERRADA');
+
+    return `
+      <section aria-labelledby="liderTreeHeading" class="mb-6 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 bg-slate-50/80 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 id="liderTreeHeading" class="font-bold text-slate-900 text-sm">Mis NC y Equipo bajo mi Cargo</h2>
+            <p class="text-xs text-slate-600">Seguimiento directo de tus expedientes y los de tus colaboradores en ${escapeHtml(getAreaName(me.area_id))}</p>
+          </div>
+          <button type="button" data-hier-area="${escapeHtml(me.area_id || 'TODAS')}"
+            class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition">
+            Ver bandeja →
+          </button>
+        </div>
+
+        <div class="p-4 space-y-4 bg-slate-50/40">
+          <div class="p-4 rounded-xl bg-white border border-slate-200 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-amber-800">Mis No Conformidades</span>
+                <p class="text-xs text-slate-600">${myOpen.length} expediente(s) abierto(s) asignados a ti o solicitados por ti</p>
+              </div>
+              <button type="button" data-hier-resp="${escapeHtml(me.id)}" data-hier-area="TODAS"
+                class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-[11px] font-semibold transition">
+                Filtrar mis NC →
+              </button>
+            </div>
+            ${myOpen.length > 0 ? `
+              <div class="flex flex-wrap gap-1.5">
+                ${myOpen.slice(0, 6).map(h => `
+                  <button type="button" data-dash-open="${escapeHtml(h.id)}"
+                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-50 hover:bg-amber-50 border border-slate-200 hover:border-amber-300 text-xs transition">
+                    <span class="font-mono-code font-bold text-slate-900">${escapeHtml(h.consecutivo)}</span>
+                    <span class="text-[10px] font-semibold uppercase text-slate-600">${escapeHtml(h.fase_actual)}</span>
+                  </button>
+                `).join('')}
+              </div>
+            ` : '<p class="text-xs text-slate-500">No tienes NC abiertas asignadas en este momento.</p>'}
+          </div>
+
+          <div class="space-y-2">
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Colaboradores bajo mi cargo (<span class="font-mono-code">${subUsers.length}</span>)</p>
+            ${subUsers.length === 0 ? `
+              <p class="text-xs text-slate-600 bg-white p-3.5 rounded-lg border border-slate-200">Aún no hay colaboradores asignados debajo de tu cargo en el organigrama.</p>
+            ` : subUsers.map(u => {
+              const uItems = validHallazgos.filter(h => h.responsable_actual_id === u.id);
+              const uOpen = uItems.filter(h => h.estado_actual !== 'CERRADA');
+              let pend = 0, ejec = 0, paus = 0;
+              uOpen.forEach(h => {
+                if (h.estado_actual === 'PAUSADA') paus++;
+                else if (h.estado_actual === 'ACTIVA') ejec++;
+                else if (h.estado_actual === 'PENDIENTE') pend++;
+              });
+              const cg = u.cargo_id ? cargos.find(c => c.id === u.cargo_id) : null;
+              return `
+                <div class="p-3 rounded-lg bg-white border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                  <div class="min-w-0 space-y-1.5">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="text-xs font-bold text-slate-900">${escapeHtml(u.nombre)}</span>
+                      <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded border bg-slate-100 text-slate-800 border-slate-200">${escapeHtml(cg ? cg.nombre : u.rol)}</span>
+                      ${uOpen.length === 0 ? '<span class="text-[11px] text-slate-500">Sin NC abiertas</span>' : ''}
+                    </div>
+                    ${uOpen.length > 0 ? `
+                      <div class="flex flex-wrap gap-1.5">
+                        ${uOpen.slice(0, 4).map(h => `
+                          <button type="button" data-dash-open="${escapeHtml(h.id)}"
+                            class="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-slate-50 hover:bg-amber-50 border border-slate-200 hover:border-amber-300 text-left transition">
+                            <span class="font-mono-code text-[11px] font-bold text-slate-900">${escapeHtml(h.consecutivo)}</span>
+                            <span class="text-[10px] font-semibold uppercase text-slate-600">${escapeHtml(h.fase_actual)}</span>
+                          </button>
+                        `).join('')}
+                      </div>
+                    ` : ''}
+                  </div>
+                  <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <div class="flex items-center gap-1.5 text-[11px]">
+                      <span class="px-2 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-200">Pend: <strong class="font-mono-code">${pend}</strong></span>
+                      <span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-900 border border-emerald-200">Curso: <strong class="font-mono-code">${ejec}</strong></span>
+                      ${paus > 0 ? `<span class="px-2 py-0.5 rounded bg-purple-50 text-purple-900 border border-purple-200">Paus: <strong class="font-mono-code">${paus}</strong></span>` : ''}
+                    </div>
+                    <button type="button" data-hier-resp="${escapeHtml(u.id)}" data-hier-area="TODAS"
+                      class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-[11px] font-semibold transition">
+                      Ver sus NC →
+                    </button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      </section>
+    `;
   }
 
   function renderPendingTransfersSection(traslados) {

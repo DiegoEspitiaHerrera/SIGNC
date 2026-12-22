@@ -820,6 +820,42 @@ function sncExecuteAction(user, payload) {
         patch.estado_actual = ESTADOS.ACTIVA;
         evento = 'CAMBIO_FASE';
       }
+    } else if (action === 'ACTUALIZAR_ACTIVIDAD') {
+      if (h.estado_actual !== ESTADOS.ACTIVA || [FASES.ANALISIS, FASES.REVISION].indexOf(h.fase_actual) === -1) {
+        throw new Error('Las actividades solo se actualizan cuando el expediente está activo en Análisis o Revisión.');
+      }
+      if (!payload.actividad_id) throw new Error('Identificador de actividad requerido.');
+      var allowedActEstados = ['PENDIENTE', 'EN_CURSO', 'COMPLETADA'];
+      var nuevoEstadoAct = String(payload.estado || '').toUpperCase();
+      if (allowedActEstados.indexOf(nuevoEstadoAct) === -1) {
+        throw new Error('Estado de actividad inválido.');
+      }
+
+      var planesHallazgo = repoGetAll(SHEETS.SNC_PLANES).filter(function(p) { return p.hallazgo_id === h.id; });
+      var planMap = {};
+      planesHallazgo.forEach(function(p) { planMap[p.id] = true; });
+      var actObj = repoGetAll(SHEETS.SNC_ACTIVIDADES).filter(function(a) {
+        return a.id === payload.actividad_id && Boolean(planMap[a.plan_id]);
+      })[0];
+      if (!actObj) throw new Error('Actividad no encontrada en este expediente.');
+
+      var actScope = getUserHierarchyScope_(user);
+      var canEditAct = canOperateHallazgo_(user, h) ||
+        actObj.responsable_id === user.id ||
+        (actObj.responsable_id && Boolean(actScope.allowedUserMap[actObj.responsable_id]));
+      if (!canEditAct) {
+        throw new Error('No tienes permisos para actualizar esta actividad.');
+      }
+
+      var segText = clipText_(payload.resultado_seguimiento || '', 1000);
+      repoUpdateById(SHEETS.SNC_ACTIVIDADES, actObj.id, {
+        estado: nuevoEstadoAct,
+        resultado_seguimiento: segText,
+        fecha_real: nuevoEstadoAct === 'COMPLETADA' ? now.substring(0, 10) : (actObj.fecha_real || '')
+      }, null, true);
+
+      evento = 'ACTUALIZACION_ACTIVIDAD';
+      motivo = '[' + nuevoEstadoAct + '] ' + actObj.descripcion + (segText ? ' — ' + segText : '');
     } else if (action === 'PAUSAR') {
       if (user.rol !== ROLES.GERENCIA && !isCoordOfHallazgo_(user, h)) {
         throw new Error('Solo Gerencia o el Coordinador del área pueden pausar esta NC.');

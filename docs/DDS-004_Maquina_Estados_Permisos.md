@@ -69,7 +69,10 @@ stateDiagram-v2
 - **Coordinador de Área:**
   - *Tarjetas exactas 1:1:* **Por Aceptar** (`ASIGNACION` + `PENDIENTE`), **Por Asignar** (`SOLICITUD` + `PENDIENTE`), **Activas de mi Área** (`ACTIVA`), **Mis Solicitadas** (`solicitante_id`).
   - *Gestión de equipo y traslados:* Panel organizado **Equipo de mi Área (Líderes → Colaboradores)**, modal **Aceptar NC** con opción de *asumir o delegar* a un integrante de su área, botón **Reasignar** en su área y bandeja de resolución de **Solicitudes de Traslado** (`SOLICITAR_TRASLADO` / `RESOLVER_TRASLADO`).
-- **Líder / Colaborador:** *Por Aceptar*, *Mis Activas en Desarrollo/Análisis*, *Solicitudes de Traslado*, *Mis Solicitadas*.
+- **Líder:**
+  - *Tarjetas exactas:* **Por Aceptar** (`ASIGNACION` + `PENDIENTE`), **Mis Activas** (`ACTIVA`), **Pausadas** (`PAUSADA`), **Mis Solicitadas** (`solicitante_id`).
+  - *Supervisión en cascada:* Sección **"Mis NC y Equipo bajo mi Cargo"** en Panel Principal y bandeja (`Mis No Conformidades` vs. `NC de Colaboradores bajo mi cargo` según `ORG_Cargos`), actualización de actividades (`ACTUALIZAR_ACTIVIDAD`), solicitud de traslados (`SOLICITAR_TRASLADO`) y auditorías 5S de su área.
+- **Colaborador:** *Por Aceptar*, *Mis Activas en Desarrollo/Análisis*, *Pausadas*, *Mis Solicitadas*.
 
 ---
 
