@@ -122,6 +122,8 @@ Módulos contemplados para próximas versiones:
 
 ## Instalación (para desarrolladores)
 
+> La instalación requiere autorización del autor. Consulta la sección [Licencia](#licencia).
+
 Requisitos: una cuenta de Google con la [API de Apps Script activada](https://script.google.com/home/usersettings), Node.js y [clasp](https://github.com/google/clasp) 3 (`npm install -g @google/clasp`).
 
 1. Clona el repositorio e inicia sesión:
@@ -151,4 +153,11 @@ Requisitos: una cuenta de Google con la [API de Apps Script activada](https://sc
 ¿Te interesa implementar SIGNC en tu empresa o ver una demostración?
 
 - **Autor:** Diego Espitia Herrera
+- **Correo:** [diego.espitia.h@gmail.com](mailto:diego.espitia.h@gmail.com)
 - **GitHub:** [@DiegoEspitiaHerrera](https://github.com/DiegoEspitiaHerrera)
+
+---
+
+## Licencia
+
+© 2026 Diego Espitia Herrera. Todos los derechos reservados. El código se publica solo para consulta: para usarlo, copiarlo o implementarlo se necesita autorización escrita del autor. Consulta el archivo [LICENSE](LICENSE).
